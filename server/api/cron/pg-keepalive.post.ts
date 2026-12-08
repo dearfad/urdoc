@@ -1,20 +1,18 @@
-import { createClient } from '@edgeone/makers-pg'
+import { createPgClient } from '../../utils/pg'
+
+type KeepaliveRow = {
+  id: number
+  pinged_at: string
+}
 
 export default defineEventHandler(async () => {
-  const url = process.env.MY_PG_URL
-  const secretKey = process.env.MY_PG_SECRET_KEY
+  const db = createPgClient()
 
-  if (!url || !secretKey) {
-    throw createError({
-      statusCode: 500,
-      statusMessage: 'PostgreSQL 环境变量未配置',
-    })
-  }
-
-  const db = createClient(url, secretKey)
+  const at = new Date().toISOString()
 
   // 真正访问数据库，单纯返回 200 的健康检查不算数据库请求
-  const { data, error } = await db.from('db_keepalive').select('id').limit(1)
+  // 同时把 pinged_at 更新为本次访问时间，作为最后一次保活记录
+  const { data, error } = await db.from('keepalive').upsert({ id: 1, pinged_at: at }).select('id, pinged_at')
 
   if (error) {
     throw createError({
@@ -23,9 +21,12 @@ export default defineEventHandler(async () => {
     })
   }
 
+  const rows = (data as KeepaliveRow[] | null)?.length ?? 0
+
   return {
     ok: true,
-    at: new Date().toISOString(),
-    rows: data.length,
+    at,
+    pingedAt: at,
+    rows,
   }
 })

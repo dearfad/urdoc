@@ -11,12 +11,12 @@
 
 ### 1.2 目标
 - 添加服务端数据库支持，实现数据持久化
-- 当前使用 Turso 数据库（SQLite 兼容）
-- 设计可扩展架构，便于未来切换到 EdgeOne Makers 原生数据库
+- 用户认证已迁移到 EdgeOne Makers PostgreSQL 的 `db_users` 表
+- 设计可扩展架构，便于未来切换到其他数据库
 - 保持向后兼容，支持从 localStorage 渐进式迁移
 
 ### 1.3 技术选型
-- **数据库驱动**: @libsql/client（Turso 官方驱动）
+- **数据库驱动**: @edgeone/makers-pg（EdgeOne Data API，PostgREST 风格）
 - **运行时验证**: Zod（与现有代码保持一致）
 
 ## 二、架构设计
@@ -198,27 +198,14 @@ DELETE /api/cases/:id      # 删除病例
 ### 4.2 核心表结构
 
 **students 表（学生认证，免密）**
-- id: INTEGER PRIMARY KEY AUTOINCREMENT
+- id: bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY
 - name: TEXT NOT NULL (姓名)
-- student_no: TEXT NOT NULL (学号，唯一约束，可由学号区分重名学生)
-- created_at: INTEGER (创建时间，默认当前时间戳)
-- 索引：student_no 唯一索引、name+student_no 联合索引（登录点查）
+- student_number: TEXT NOT NULL (学号，唯一约束)
+- 索引：student_number 唯一索引、name+student_number 联合索引（登录点查）
 
-**teachers 表（教师认证，账号 + 密码）**
-- id: INTEGER PRIMARY KEY AUTOINCREMENT
-- account: TEXT UNIQUE NOT NULL (登录账号)
-- password_hash: TEXT NOT NULL (密码哈希，scrypt，由 `/api/admin/hash` 生成)
-- name: TEXT (姓名，可空)
-- created_at: INTEGER (创建时间，默认当前时间戳)
-- 索引：account 唯一索引（登录点查）
-
-**admins 表（管理员认证，账号 + 密码）**
-- id: INTEGER PRIMARY KEY AUTOINCREMENT
-- account: TEXT UNIQUE NOT NULL (登录账号)
-- password_hash: TEXT NOT NULL (密码哈希，scrypt，由 `/api/admin/hash` 生成)
-- name: TEXT (姓名，可空)
-- created_at: INTEGER (创建时间，默认当前时间戳)
-- 索引：account 唯一索引（登录点查）
+**教师认证（环境变量，无数据库表）**
+- 教师不建表、不设账号，仅凭 `NUXT_TEACHER_PASSWORD` 校验密码
+- 管理员登录已取消
 
 **records 表（主表）**
 - id: INTEGER PRIMARY KEY
@@ -372,10 +359,10 @@ record_cases (1) ──── (N) record_acts
 ### 4.9 API 路由
 
 **认证 API**
-- 创建 `server/api/auth/login.post.ts` — 三角色登录：请求体携带 `role`（student/teacher/admin），学生凭 `name` + `student_no` 在 `students` 表精确匹配免密登录，教师/管理员凭 `account` + `password` 分别查 `teachers` / `admins` 表并经 scrypt 哈希校验登录；校验失败统一返回 401，会话写入 `role` 与对应学号/账号
+- 创建 `server/api/auth/login.post.ts` — 两种登录：学生凭 `name` + `studentNumber` 在 `students` 表精确匹配免密；教师仅凭 `password` 与 `NUXT_TEACHER_PASSWORD` 比对；校验失败返回 401，会话写入 `role` 与对应学号
 - 创建 `server/api/auth/logout.post.ts` — 用户登出
 - 使用 `setUserSession()` / `clearUserSession()` 管理会话
-- 使用 `hashPassword()` / `verifyPassword()` 处理密码
+- 教师密码使用环境变量，不再需要密码哈希工具
 
 **数据 API**
 - 创建 `server/api/records/index.get.ts` 等路由文件
@@ -413,53 +400,53 @@ record_cases (1) ──── (N) record_acts
 ## 六、配置和环境变量
 
 ### 6.1 nuxt.config.ts 更新
+
+数据库凭据不放在 `runtimeConfig`，由 EdgeOne 绑定直接注入环境变量：
+
 ```typescript
 export default defineNuxtConfig({
   modules: ['nuxt-auth-utils', /* 其他模块 */],
-  runtimeConfig: {
-    turso: {
-      databaseUrl: '',
-      authToken: '',
-    },
-  },
 })
 ```
 
 ### 6.2 环境变量
 ```bash
-# .env
-NUXT_TURSO_DATABASE_URL=libsql://urdoc-dearfad.aws-ap-northeast-1.turso.io
-NUXT_TURSO_AUTH_TOKEN=your_token_here
+# .env（本地开发）
+MY_PG_URL=https://your-instance.example.com/rest/v1
+MY_PG_SECRET_KEY=sk_xxx  # 服务端密钥，禁止下发浏览器
 NUXT_SESSION_PASSWORD=your_session_password_min_32_chars  # nuxt-auth-utils 会话加密
 ```
 
-## 七、切换到 EdgeOne Makers 数据库
+## 七、数据库驱动抽象层（已落地）
 
-### 7.1 驱动抽象层设计
+### 7.1 设计
 
-在 `server/db/index.ts` 中实现驱动工厂，根据环境变量返回对应的数据库 client：
+Turso/libSQL 已移除，登录当前使用 EdgeOne Makers PostgreSQL。Data API 是 PostgREST 风格、不支持原生 SQL，因此抽象层按业务语义而非 `execute(sql)` 定义：
 
 ```
 server/db/
-├── index.ts          # 驱动工厂
-└── drivers/
-    ├── turso.ts      # @libsql/client 实现
-    └── edgeone.ts    # 未来 EdgeOne 驱动实现
+├── user-store.ts              # StudentRecord 类型、UserStore 接口、getUserStore() 工厂
+├── drivers/
+│   └── edgeone-pg.ts          # EdgeOne PG 实现
+└── migrations/
+    └── 003_students_pg.sql    # public.students 建表脚本（控制台执行）
+server/utils/
+└── pg.ts                      # createPgClient()，集中读取 MY_PG_* 环境变量
 ```
 
-所有驱动需实现统一的 `execute()` 接口，确保上层代码无需修改。
+`UserStore` 仅暴露 `findStudent`，上层 API 只依赖接口；教师密码由 `useRuntimeConfig().teacherPassword` 读取。
 
 ### 7.2 切换步骤
 
-1. **新增 EdgeOne 驱动**：在 `server/db/drivers/edgeone.ts` 实现与 @libsql/client 相同的接口
-2. **修改驱动工厂**：在 `server/db/index.ts` 中根据环境变量选择驱动
-3. **数据迁移**：从 Turso 导出数据，写入 EdgeOne 数据库
+1. 新增驱动文件，实现 `UserStore` 的 `findStudent` 方法
+2. 把 `server/db/user-store.ts` 中 `getUserStore()` 的实现替换为新驱动
+3. 如需数据迁移，把旧库记录写入新库；当前用户数据未迁移
 
 ### 7.3 兼容性保证
 
-- SQL 查询保持不变（SQLite 方言）
-- API 路由和工具函数无需修改
-- 仅需修改驱动配置和环境变量
+- API 路由无需修改，只依赖 `UserStore` 接口
+- 建表脚本需在 EdgeOne 控制台 SQL 编辑器执行，服务端不执行 DDL
+- `auth-utils.d.ts` 与会话载荷保持不变
 
 ## 八、测试计划
 

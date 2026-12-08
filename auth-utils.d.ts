@@ -1,13 +1,12 @@
-// 扩展 nuxt-auth-utils 的会话用户模型，加入多角色字段
-// 学生登录携带 studentNo，教师/管理员登录携带 account
-export type LoginRole = 'student' | 'teacher' | 'admin'
+// 扩展 nuxt-auth-utils 的会话用户模型：仅学生与教师两种角色
+// 学生登录携带 studentNumber；教师仅凭环境变量密码登录，不保存账号
+export type LoginRole = 'student' | 'teacher'
 
 declare module '#auth-utils' {
   interface User {
     id: number
     name: string
     role: LoginRole
-    studentNo?: string
-    account?: string
+    studentNumber?: string
   }
 }

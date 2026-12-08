@@ -17,7 +17,6 @@
     "@comark/vue": "^0.10.0",
     "@edgeone/makers-pg": "^0.0.2",
     "@edgeone/pages-blob": "^0.0.21",
-    "@libsql/client": "^0.18.0",
     "@nuxt/ui": "^4.13.1",
     "@nuxtjs/i18n": "^10.8.0",
     "@pinia/nuxt": "1.0.3",

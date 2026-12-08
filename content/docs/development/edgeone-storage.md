@@ -4,11 +4,11 @@
 
 ## 套餐配额与限制
 
-| 项目 | 免费版 | 专业版 |
-| --- | --- | --- |
-| 单工作空间数据库数量 | 2 个 | 默认 2 个，可提交工单扩展 |
-| 单库存储 | 100 MB | 默认 8 GB，可提交工单扩容 |
-| 闲置暂停 | 连续 7 天无数据库请求后自动暂停 | 不会因闲置自动暂停 |
+| 项目                 | 免费版                          | 专业版                    |
+| -------------------- | ------------------------------- | ------------------------- |
+| 单工作空间数据库数量 | 2 个                            | 默认 2 个，可提交工单扩展 |
+| 单库存储             | 100 MB                          | 默认 8 GB，可提交工单扩容 |
+| 闲置暂停             | 连续 7 天无数据库请求后自动暂停 | 不会因闲置自动暂停        |
 
 Beta 阶段暂不收费，各套餐按上述配额提供服务。
 
@@ -26,8 +26,9 @@ Beta 阶段暂不收费，各套餐按上述配额提供服务。
 
 - `app/stores/record.ts:28-48` 中的 8 个步骤数据由 Pinia store 持有，并通过 `pinia-plugin-unstorage` 保存到浏览器 `localStorage`。
 - `app/pages/settings/index.vue:464` 按 5 MB 计算本地存储配额。
-- `server/api/auth/login.post.ts` 使用的是 Turso/libSQL，仅用于登录查询，不是 PostgreSQL。
-- 已添加的 PostgreSQL 保活接口只执行一次轻量查询，用于防止免费版数据库因闲置暂停，不代表 record 已落库。
+- `server/api/auth/login.post.ts` 的学生登录已改用 PostgreSQL 的 `public.students` 表，教师密码由服务端环境变量 `NUXT_TEACHER_PASSWORD` 校验，管理员登录已取消。
+- 学生表建表脚本见 `server/db/migrations/003_students_pg.sql`，需在 EdgeOne 控制台 SQL 编辑器执行。
+- 已添加的 PostgreSQL 保活接口只执行一次轻量写入（`pinged_at` 更新时间戳），用于防止免费版数据库因闲置暂停，不代表 record 已落库。
 
 因此，下文的容量估算用于评估未来把 record 迁移到 PostgreSQL 后的空间需求。
 
@@ -35,25 +36,25 @@ Beta 阶段暂不收费，各套餐按上述配额提供服务。
 
 一条完整 record 包含 `record` 本身及 `case`、`story`、`test`、`act`、`rate`、`image`、`video`、`audio` 8 个步骤的数据（`app/stores/record.ts:28-48`）。体积主要由以下字段决定：
 
-| 数据类别 | 典型大小 | 说明 |
-| --- | --- | --- |
-| `record` 元数据与内容签名 | 1–5 KB | 顺序和 8 个步骤的内容指纹 |
-| 病例、故事、考核、评价文本 | 30–150 KB | 包括 reasoning 与 verify 全文时偏大 |
-| 互动实践对话与测验 | 10–200 KB+ | 对话轮数没有硬上限 |
-| 图片提示词与远程 URL | 2–20 KB | `app/stores/image.ts:107-130` 刻意不持久化 base64 |
-| 视频远程 URL | 小于 1 KB | `app/stores/video.ts:27-31` |
-| 音频缓存 | 视实现方式而定 | 以远程 URL 保存时很小；以 base64 保存时可达数 MB |
+| 数据类别                   | 典型大小       | 说明                                              |
+| -------------------------- | -------------- | ------------------------------------------------- |
+| `record` 元数据与内容签名  | 1–5 KB         | 顺序和 8 个步骤的内容指纹                         |
+| 病例、故事、考核、评价文本 | 30–150 KB      | 包括 reasoning 与 verify 全文时偏大               |
+| 互动实践对话与测验         | 10–200 KB+     | 对话轮数没有硬上限                                |
+| 图片提示词与远程 URL       | 2–20 KB        | `app/stores/image.ts:107-130` 刻意不持久化 base64 |
+| 视频远程 URL               | 小于 1 KB      | `app/stores/video.ts:27-31`                       |
+| 音频缓存                   | 视实现方式而定 | 以远程 URL 保存时很小；以 base64 保存时可达数 MB  |
 
 代码中的 `SECTION_LIMIT = 3000`（`app/utils/recordContent.ts:74`）和 `DEFAULT_TOTAL_LIMIT = 12000`（`app/utils/context.ts:14`）只限制生成提示词时的上下文长度，**不是存储上限**。模型输出和对话轮数没有统一的硬限制，因此单条 record 的体积只能估算，不能给出固定值。
 
 ### 推荐估算值
 
-| 场景 | 单条估算 | 100 MB 理论可存 | 预留 20%–30% 后 |
-| --- | ---: | ---: | ---: |
-| 纯文本/JSON + 远程 URL，少推理 | 50–100 KB | 约 1000–2000 条 | 约 800–1600 条 |
-| 完整文本 + reasoning + verify，典型情况 | 100–300 KB | 约 330–1000 条 | 约 300–800 条 |
-| 长输出、多轮互动实践 | 约 500 KB | 约 200 条 | 约 160 条 |
-| 含 base64 音频 | 约 1–10 MB/条 | 约 10–100 条 | 约 8–80 条 |
+| 场景                                    |      单条估算 | 100 MB 理论可存 | 预留 20%–30% 后 |
+| --------------------------------------- | ------------: | --------------: | --------------: |
+| 纯文本/JSON + 远程 URL，少推理          |     50–100 KB | 约 1000–2000 条 |  约 800–1600 条 |
+| 完整文本 + reasoning + verify，典型情况 |    100–300 KB |  约 330–1000 条 |   约 300–800 条 |
+| 长输出、多轮互动实践                    |     约 500 KB |       约 200 条 |       约 160 条 |
+| 含 base64 音频                          | 约 1–10 MB/条 |    约 10–100 条 |      约 8–80 条 |
 
 音频是当前最大的风险点：
 
@@ -74,19 +75,19 @@ Beta 阶段暂不收费，各套餐按上述配额提供服务。
 在 EdgeOne 控制台 PostgreSQL 的 SQL 编辑器执行：
 
 ```sql
-CREATE TABLE IF NOT EXISTS public.db_keepalive (
+CREATE TABLE IF NOT EXISTS public.keepalive (
   id smallint PRIMARY KEY DEFAULT 1,
   pinged_at timestamptz NOT NULL DEFAULT now()
 );
 
-INSERT INTO public.db_keepalive (id)
+INSERT INTO public.keepalive (id)
 VALUES (1)
 ON CONFLICT (id) DO NOTHING;
 ```
 
 ### 2. 保活接口
 
-本项目已添加 `server/api/cron/pg-keepalive.post.ts`，使用服务端私钥访问 Data API，并对 `db_keepalive` 执行一次真实查询：
+本项目已添加 `server/api/cron/pg-keepalive.post.ts`，使用服务端私钥访问 Data API，并对 `keepalive` 执行一次真实写入（更新 `pinged_at`）：
 
 ```ts
 import { createClient } from '@edgeone/makers-pg'
@@ -104,8 +105,11 @@ export default defineEventHandler(async () => {
 
   const db = createClient(url, secretKey)
 
+  const at = new Date().toISOString()
+
   // 真正访问数据库，单纯返回 200 的健康检查不算数据库请求
-  const { data, error } = await db.from('db_keepalive').select('id').limit(1)
+  // 同时把 pinged_at 更新为本次访问时间，作为最后一次保活记录
+  const { data, error } = await db.from('keepalive').upsert({ id: 1, pinged_at: at }).select('id, pinged_at')
 
   if (error) {
     throw createError({
@@ -114,10 +118,13 @@ export default defineEventHandler(async () => {
     })
   }
 
+  const rows = (data as { id: number; pinged_at: string }[] | null)?.length ?? 0
+
   return {
     ok: true,
-    at: new Date().toISOString(),
-    rows: data.length,
+    at,
+    pingedAt: at,
+    rows,
   }
 })
 ```
@@ -133,7 +140,7 @@ export default defineEventHandler(async () => {
   "schedules": [
     {
       "name": "pg-keepalive",
-      "cron": "0 3 * * *",
+      "cron": "0 8 * * *",
       "path": "/api/cron/pg-keepalive",
       "method": "POST",
       "timezone": "Asia/Shanghai"
@@ -142,7 +149,7 @@ export default defineEventHandler(async () => {
 }
 ```
 
-该任务每天北京时间 03:00 触发一次保活查询。EdgeOne 的 cron 使用 5 段表达式，不支持秒级；实际触发时间可能有秒级偏差。
+该任务每天北京时间 08:00 触发一次保活写入。EdgeOne 的 cron 使用 5 段表达式，不支持秒级；实际触发时间可能有秒级偏差。
 
 ### 4. 部署与验证
 
@@ -159,7 +166,8 @@ curl -X POST https://<项目域名>/api/cron/pg-keepalive
 ```json
 {
   "ok": true,
-  "at": "2026-12-08T03:00:00.000Z",
+  "at": "2026-12-08T00:00:00.000Z",
+  "pingedAt": "2026-12-08T00:00:00.000Z",
   "rows": 1
 }
 ```

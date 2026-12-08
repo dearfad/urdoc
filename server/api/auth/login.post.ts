@@ -1,21 +1,15 @@
 import { z } from 'zod'
-import { createClient } from '@libsql/client/http'
+import { getUserStore } from '../../db/user-store'
 
-// 按角色分流的登录请求校验
+// 两种登录方式：学生凭姓名 + 学号，教师仅凭环境变量密码
 const loginSchema = z.discriminatedUnion('role', [
   z.object({
     role: z.literal('student'),
-    name: z.string().min(1, '请输入姓名'),
-    studentNo: z.string().min(1, '请输入学号'),
+    name: z.string().trim().min(1, '请输入姓名'),
+    studentNumber: z.string().trim().min(1, '请输入学号'),
   }),
   z.object({
     role: z.literal('teacher'),
-    account: z.string().min(1, '请输入账号'),
-    password: z.string().min(1, '请输入密码'),
-  }),
-  z.object({
-    role: z.literal('admin'),
-    account: z.string().min(1, '请输入账号'),
     password: z.string().min(1, '请输入密码'),
   }),
 ])
@@ -30,75 +24,50 @@ export default defineEventHandler(async (event) => {
   }
   const body = parsed.data
 
-  // 获取 Turso 配置
-  const config = useRuntimeConfig()
-  if (!config.turso.databaseUrl || !config.turso.authToken) {
-    throw createError({
-      statusCode: 503,
-      message: '数据库未配置，请在 .env 中设置 NUXT_TURSO_DATABASE_URL 与 NUXT_TURSO_AUTH_TOKEN',
-    })
-  }
-  const turso = createClient({
-    url: config.turso.databaseUrl,
-    authToken: config.turso.authToken,
-  })
-
   // 学生登录：姓名 + 学号精确匹配，免密
   if (body.role === 'student') {
-    const result = await turso.execute({
-      sql: 'SELECT id, name, student_no FROM students WHERE name = ? AND student_no = ?',
-      args: [body.name, body.studentNo],
-    })
+    const row = await getUserStore().findStudent(body.name, body.studentNumber)
 
-    if (result.rows.length === 0) {
+    if (!row) {
       throw createError({
         statusCode: 401,
         message: '姓名或学号不正确',
       })
     }
 
-    const row = result.rows[0] as Record<string, unknown>
     await setUserSession(event, {
       user: {
         id: Number(row.id),
-        name: row.name as string,
+        name: row.name,
         role: 'student',
-        studentNo: row.student_no as string,
+        studentNumber: row.student_number,
       },
     })
 
     return { success: true }
   }
 
-  // 教师 / 管理员登录：账号 + 密码 scrypt 哈希校验（按角色查对应表）
-  const table = body.role === 'teacher' ? 'teachers' : 'admins'
-  const result = await turso.execute({
-    sql: `SELECT id, account, name, password_hash FROM ${table} WHERE account = ?`,
-    args: [body.account],
-  })
-
-  if (result.rows.length === 0) {
+  // 教师登录：密码来自服务端环境变量，不查数据库
+  const teacherPassword = useRuntimeConfig(event).teacherPassword
+  if (!teacherPassword) {
     throw createError({
-      statusCode: 401,
-      message: '账号或密码错误',
+      statusCode: 503,
+      message: '教师登录密码未配置，请检查 NUXT_TEACHER_PASSWORD',
     })
   }
 
-  const row = result.rows[0] as Record<string, unknown>
-  const isValid = await verifyPassword(row.password_hash as string, body.password)
-  if (!isValid) {
+  if (body.password !== teacherPassword) {
     throw createError({
       statusCode: 401,
-      message: '账号或密码错误',
+      message: '密码错误',
     })
   }
 
   await setUserSession(event, {
     user: {
-      id: Number(row.id),
-      name: (row.name as string) || (row.account as string),
-      role: body.role,
-      account: row.account as string,
+      id: 0,
+      name: '教师',
+      role: 'teacher',
     },
   })
 

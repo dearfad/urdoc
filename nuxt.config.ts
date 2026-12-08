@@ -46,14 +46,7 @@ export default defineNuxtConfig({
 
   vite: {
     optimizeDeps: {
-      include: [
-        'ai',
-        '@ai-sdk/vue',
-        'partial-json',
-        '@zumer/snapdom',
-        '@zumer/snapdom-pdf',
-        'vue-draggable-plus',
-      ],
+      include: ['ai', '@ai-sdk/vue', 'partial-json', '@zumer/snapdom', '@zumer/snapdom-pdf', 'vue-draggable-plus'],
     },
   },
 
@@ -67,9 +60,6 @@ export default defineNuxtConfig({
     githubApiToken: '',
     xiaomiApiKey: '',
     makersModelsKey: '',
-    turso: {
-      databaseUrl: '',
-      authToken: '',
-    },
+    teacherPassword: '',
   },
 })
