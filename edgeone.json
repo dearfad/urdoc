@@ -4,6 +4,15 @@
   "installCommand": "pnpm install",
   "outputDirectory": ".output",
   "nodeVersion": "24.18.0",
+  "schedules": [
+    {
+      "name": "pg-keepalive",
+      "cron": "0 3 * * *",
+      "path": "/api/cron/pg-keepalive",
+      "method": "POST",
+      "timezone": "Asia/Shanghai"
+    }
+  ],
   "cloudFunctions": {
     "nodejs": {
       "cloudFunctions.maxDuration": 120
