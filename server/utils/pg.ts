@@ -16,3 +16,14 @@ export function createPgClient(): Client {
 
   return createClient(url, secretKey)
 }
+
+// Data API 在部分形态下会把 jsonb 列返回为字符串，读取时统一解析，避免上游字段取不到
+export function parseJsonb<T = unknown>(value: unknown): T | null {
+  if (value == null) return null
+  if (typeof value !== 'string') return value as T
+  try {
+    return JSON.parse(value) as T
+  } catch {
+    return null
+  }
+}

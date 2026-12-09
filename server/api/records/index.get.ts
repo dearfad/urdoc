@@ -1,4 +1,4 @@
-import { createPgClient } from '../../utils/pg'
+import { createPgClient, parseJsonb } from '../../utils/pg'
 
 // 列出 records 表中的全部记录，供读取弹窗选择
 export default defineEventHandler(async () => {
@@ -20,7 +20,7 @@ export default defineEventHandler(async () => {
   // bigint 经 Data API 可能返回字符串，统一转为数字供前端比较
   const records = ((data ?? []) as { id: number | string; data: unknown }[]).map((row) => ({
     id: Number(row.id) || 0,
-    data: row.data ?? null,
+    data: parseJsonb(row.data),
   }))
 
   return { records }

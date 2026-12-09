@@ -1,5 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { contentTypeFromKey, getAvatarStore } from '../../../utils/avatar-blob'
+import {
+  contentTypeFromKey,
+  isImageBlobKey,
+  isLegacyAvatarKey,
+  isValidBlobKey,
+  readBlobBytes,
+} from '../../../utils/avatar-blob'
 import { getRemoteImage } from './remote'
 import { resolveTemplate } from './templates'
 
@@ -317,11 +323,11 @@ async function resolveInputImage(base: string, image?: string): Promise<InputIma
 
   // 头像已转存 Blob，直接读对象，避免自请求 /api/blob
   if (source.startsWith(BLOB_PATH)) {
-    const key = source.slice(BLOB_PATH.length).split('?')[0]
-    if (!/^avatars\/[\w-]+\.(png|jpe?g|webp|gif)$/.test(key)) {
+    const key = source.slice(BLOB_PATH.length).split(/[?#]/)[0]
+    if ((!isValidBlobKey(key) && !isLegacyAvatarKey(key)) || !isImageBlobKey(key)) {
       throw createError({ statusCode: 400, statusMessage: '患者头像地址非法' })
     }
-    const bytes = await getAvatarStore().get(key, { type: 'arrayBuffer' })
+    const bytes = await readBlobBytes(key)
     if (!bytes) {
       throw createError({ statusCode: 404, statusMessage: '患者头像不存在，请重新生成' })
     }

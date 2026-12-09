@@ -3,22 +3,54 @@ import { getStore } from '@edgeone/pages-blob'
 import type { H3Event } from 'h3'
 import { assertSafeRemoteUrl } from './remote-url'
 
-const STORE_NAME = 'urdoc-record-avatars'
-export const AVATAR_BLOB_PREFIX = 'avatars/'
+const STORE_NAME = 'records'
+const LEGACY_STORE_NAME = 'urdoc-record-avatars'
+const LEGACY_BLOB_PREFIX = 'avatars/'
 const BLOB_PATH = '/api/blob/'
+// 确定性 key 会被覆盖，不能使用 immutable 长缓存，否则重新生成后仍读旧头像
+export const BLOB_CACHE_CONTROL = 'public, max-age=3600'
 const MAX_AVATAR_BYTES = 12 * 1024 * 1024
+
 const EXT_BY_MEDIA_TYPE: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
   'image/gif': 'gif',
 }
+const CONTENT_TYPE_BY_EXT: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  mp4: 'video/mp4',
+  webm: 'video/webm',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  m4a: 'audio/mp4',
+}
+
+const IMAGE_EXTS = '(?:png|jpe?g|webp|gif)'
+const MEDIA_EXTS = '(?:png|jpe?g|webp|gif|mp4|webm|mp3|wav|ogg|m4a)'
+// 一级目录是记录 id 或未保存记录的临时 id，二级是固定语义文件名
+const BLOB_KEY_RE = new RegExp(`^(?:\\d+|tmp-[\\w-]+)/(?:avatar(?:-\\d+)?|illustration|video|audio)\\.${MEDIA_EXTS}$`, 'i')
+const LEGACY_KEY_RE = new RegExp(`^${LEGACY_BLOB_PREFIX}[\\w-]+\\.${IMAGE_EXTS}$`, 'i')
+
+function createStore(name: string) {
+  const projectId = process.env.EDGEONE_PROJECT_ID
+  const token = process.env.EDGEONE_API_TOKEN
+  return projectId && token ? getStore({ name, projectId, token }) : getStore(name)
+}
 
 // 线上在 Makers Cloud Function 内自动鉴权；本地开发用项目凭证走外部访问模式
 export function getAvatarStore() {
-  const projectId = process.env.EDGEONE_PROJECT_ID
-  const token = process.env.EDGEONE_API_TOKEN
-  return projectId && token ? getStore({ name: STORE_NAME, projectId, token }) : getStore(STORE_NAME)
+  return createStore(STORE_NAME)
+}
+
+// 历史 store 只读兼容：数据可能已随 store 改迁到 records，也可能仍在旧 store
+export function getLegacyAvatarStore() {
+  return createStore(LEGACY_STORE_NAME)
 }
 
 function hasBlobCredentials(): boolean {
@@ -32,44 +64,90 @@ export function avatarUrl(key: string): string {
   return `${BLOB_PATH}${key}`
 }
 
+export function isValidBlobKey(key: string): boolean {
+  return BLOB_KEY_RE.test(key)
+}
+
+export function isLegacyAvatarKey(key: string): boolean {
+  return LEGACY_KEY_RE.test(key)
+}
+
+export function isImageBlobKey(key: string): boolean {
+  return new RegExp(`\\.${IMAGE_EXTS}$`, 'i').test(key)
+}
+
 export function avatarKeyFromUrl(url: string): string | null {
-  const prefix = avatarUrl(AVATAR_BLOB_PREFIX)
-  return url.startsWith(prefix) ? url.slice(prefix.length) : null
+  if (!url.startsWith(BLOB_PATH)) return null
+  const key = url.slice(BLOB_PATH.length).split(/[?#]/)[0]
+  return isValidBlobKey(key) || isLegacyAvatarKey(key) ? key : null
+}
+
+// 递归收集 data 中所有 /api/blob/ 链接，新增媒体字段时无需再改清理逻辑
+export function collectReferencedBlobKeys(value: unknown, out = new Set<string>()): Set<string> {
+  if (typeof value === 'string') {
+    const key = avatarKeyFromUrl(value)
+    if (key) out.add(key)
+  } else if (Array.isArray(value)) {
+    for (const item of value) collectReferencedBlobKeys(item, out)
+  } else if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) collectReferencedBlobKeys(item, out)
+  }
+  return out
+}
+
+// 历史 avatars/ key 先在新 store 找（store 改名场景），再回退旧 store（新 store 场景）
+export async function readBlobBytes(key: string): Promise<ArrayBuffer | null> {
+  if (isLegacyAvatarKey(key)) {
+    try {
+      const bytes = await getAvatarStore().get(key, { type: 'arrayBuffer' })
+      if (bytes) return bytes
+    } catch {
+      // 新 store 里没有历史对象，回退旧 store
+    }
+    return getLegacyAvatarStore().get(key, { type: 'arrayBuffer' })
+  }
+  return getAvatarStore().get(key, { type: 'arrayBuffer' })
+}
+
+async function deleteBlobObject(key: string): Promise<boolean> {
+  const stores = isLegacyAvatarKey(key) ? [getAvatarStore(), getLegacyAvatarStore()] : [getAvatarStore()]
+  let deleted = false
+  for (const store of stores) {
+    try {
+      await store.delete(key)
+      deleted = true
+    } catch (error) {
+      console.warn('[avatar-blob] 删除对象失败：', key, error)
+    }
+  }
+  return deleted
 }
 
 // 删除旧头像对象；失败只记录日志，不能影响保存主流程
 export async function deleteAvatarByUrl(url: string | null | undefined): Promise<boolean> {
   if (!url) return false
   const key = avatarKeyFromUrl(url)
-  if (!key || !/^avatars\/[\w-]+\.(png|jpe?g|webp|gif)$/.test(key)) return false
-  try {
-    await getAvatarStore().delete(key)
-    return true
-  } catch (error) {
-    console.warn('[avatar-blob] 删除旧头像失败：', error)
-    return false
-  }
+  if (!key) return false
+  return deleteBlobObject(key)
 }
 
 export function contentTypeFromKey(key: string): string {
-  const subtype = key.split('.').pop()?.toLowerCase()
-  if (subtype === 'jpg' || subtype === 'jpeg') return 'image/jpeg'
-  if (subtype === 'webp') return 'image/webp'
-  if (subtype === 'gif') return 'image/gif'
-  return 'image/png'
+  const subtype = key.split('.').pop()?.toLowerCase() ?? ''
+  return CONTENT_TYPE_BY_EXT[subtype] ?? 'application/octet-stream'
 }
 
-// 已入库记录用 record-<id>，未保存记录用 tmp-<tempId>；两者都是可覆盖的确定性 key
-function normalizedAvatarKey(avatarKey: unknown, ext: string): string {
+// 已入库记录用 <id>，未保存记录用 tmp-<tempId>；两者都是可覆盖的确定性 key
+function normalizedAvatarKey(avatarKey: unknown, ext: string, index: number, count: number): string {
   const raw = String(avatarKey ?? '').replace(/[^\w-]/g, '')
   const id = /^\d+$/.test(raw) ? Number(raw) : 0
-  if (id > 0) return `${AVATAR_BLOB_PREFIX}record-${id}.${ext}`
-  return `${AVATAR_BLOB_PREFIX}tmp-${raw || randomUUID()}.${ext}`
+  const dir = id > 0 ? String(id) : `tmp-${raw || randomUUID()}`
+  const file = count > 1 ? `avatar-${index}.${ext}` : `avatar.${ext}`
+  return `${dir}/${file}`
 }
 
 // 媒体类型变化时旧扩展名对象不再被引用，顺手删除，避免确定性 key 也留下残留
 async function removeOtherExtensions(key: string): Promise<void> {
-  const base = key.replace(/\.(png|jpe?g|webp|gif)$/, '')
+  const base = key.replace(/\.(png|jpe?g|webp|gif)$/i, '')
   for (const ext of Object.values(EXT_BY_MEDIA_TYPE)) {
     const variant = `${base}.${ext}`
     if (variant === key) continue
@@ -91,9 +169,9 @@ export async function putAvatarBuffer(
     throw createError({ statusCode: 413, statusMessage: '头像超过 12MB 限制' })
   }
   const ext = EXT_BY_MEDIA_TYPE[mediaType.split(';')[0].trim().toLowerCase()] ?? 'png'
-  const key = keyOverride ?? `${AVATAR_BLOB_PREFIX}${randomUUID()}.${ext}`
+  const key = keyOverride ?? `tmp-${randomUUID()}/avatar.${ext}`
   const body = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer
-  await getAvatarStore().set(key, body, { cacheControl: 'public, max-age=31536000, immutable' })
+  await getAvatarStore().set(key, body, { cacheControl: BLOB_CACHE_CONTROL })
   if (keyOverride) await removeOtherExtensions(keyOverride)
   return avatarUrl(key)
 }
@@ -144,9 +222,7 @@ export async function persistFaceImages(
         mediaType = source.mediaType
       }
       const ext = EXT_BY_MEDIA_TYPE[mediaType.split(';')[0].trim().toLowerCase()] ?? 'png'
-      // 一次生成多张时按序号区分，仍然可覆盖
-      const keyBase = result.originalUrls.length > 1 ? `${String(avatarKey ?? '')}-${i}` : avatarKey
-      saved = await putAvatarBuffer(buffer, mediaType, normalizedAvatarKey(keyBase, ext))
+      saved = await putAvatarBuffer(buffer, mediaType, normalizedAvatarKey(avatarKey, ext, i, result.originalUrls.length))
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error)
       // 配了凭证却失败说明配置有误，必须让用户看到；只有完全未配置时才降级保留原链接
@@ -160,23 +236,44 @@ export async function persistFaceImages(
   return urls
 }
 
-// 新记录保存后拿到真实 id，把临时 key 搬运到正式 key；失败时保留原链接不阻断保存
+// 新记录拿到真实 id 后，把临时目录整体搬到正式目录；失败时保留原链接不阻断保存
 export async function moveAvatarToRecord(url: string | null | undefined, recordId: number): Promise<string | null> {
   if (!url || !Number.isInteger(recordId) || recordId <= 0) return null
   const key = avatarKeyFromUrl(url)
-  if (!key || !/^avatars\/tmp-[\w-]+\.(png|jpe?g|webp|gif)$/.test(key)) return null
-  const ext = key.split('.').pop() ?? 'png'
-  const targetKey = `${AVATAR_BLOB_PREFIX}record-${recordId}.${ext}`
+  if (!key) return null
   try {
+    // 历史 avatars/tmp-xxx.ext 只有头像一个对象，直接转成 <id>/avatar.ext
+    if (isLegacyAvatarKey(key)) {
+      const ext = key.split('.').pop() ?? 'png'
+      const bytes = await readBlobBytes(key)
+      if (!bytes) return null
+      const targetKey = `${recordId}/avatar.${ext}`
+      await getAvatarStore().set(targetKey, bytes, { cacheControl: BLOB_CACHE_CONTROL })
+      await removeOtherExtensions(targetKey)
+      await deleteBlobObject(key)
+      return avatarUrl(targetKey)
+    }
+
+    const [dir, name] = key.split('/')
+    if (!/^tmp-[\w-]+$/.test(dir) || !name) return null
     const store = getAvatarStore()
-    const bytes = await store.get(key, { type: 'arrayBuffer' })
-    if (!bytes) return null
-    await store.set(targetKey, bytes, { cacheControl: 'public, max-age=31536000, immutable' })
+    const listed = await store.list({ prefix: `${dir}/`, paginate: true })
+    const moved = new Set<string>()
+    for (const blob of listed.blobs) {
+      const fileName = blob.key.slice(dir.length + 1)
+      if (!fileName || !isValidBlobKey(`${dir}/${fileName}`)) continue
+      const bytes = await store.get(blob.key, { type: 'arrayBuffer' })
+      if (!bytes) continue
+      await store.set(`${recordId}/${fileName}`, bytes, { cacheControl: BLOB_CACHE_CONTROL })
+      await store.delete(blob.key)
+      moved.add(fileName)
+    }
+    if (!moved.has(name)) return null
+    const targetKey = `${recordId}/${name}`
     await removeOtherExtensions(targetKey)
-    await store.delete(key)
     return avatarUrl(targetKey)
   } catch (error) {
-    console.warn('[avatar-blob] 临时头像搬运失败：', error)
+    console.warn('[avatar-blob] 临时资源搬运失败：', error)
     return null
   }
 }

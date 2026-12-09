@@ -1,7 +1,7 @@
-import { avatarKeyFromUrl, getAvatarStore } from '../../utils/avatar-blob'
+import { collectReferencedBlobKeys, getAvatarStore } from '../../utils/avatar-blob'
 import { createPgClient } from '../../utils/pg'
 
-// 回收多次重新生成头像后、从未写入 records.data 的中间对象
+// 回收多次重新生成后、从未写入 records.data 的中间对象
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
   if (user.role !== 'teacher') {
@@ -14,15 +14,14 @@ export default defineEventHandler(async (event) => {
   }
 
   const referenced = new Set<string>()
-  for (const row of (rows ?? []) as { data?: { image?: { avatar?: { url?: string | null } } } }[]) {
-    const key = avatarKeyFromUrl(row.data?.image?.avatar?.url ?? '')
-    if (key) referenced.add(key)
+  for (const row of (rows ?? []) as { data?: unknown }[]) {
+    collectReferencedBlobKeys(row.data, referenced)
   }
 
   const store = getAvatarStore()
   let blobs: { key: string }[]
   try {
-    const result = await store.list({ prefix: 'avatars/', paginate: true })
+    const result = await store.list({ paginate: true })
     blobs = result.blobs
   } catch (error: any) {
     throw createError({ statusCode: 503, statusMessage: error?.message || 'Blob 存储不可用' })

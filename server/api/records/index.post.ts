@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { deleteAvatarByUrl, moveAvatarToRecord } from '../../utils/avatar-blob'
-import { createPgClient } from '../../utils/pg'
+import { createPgClient, parseJsonb } from '../../utils/pg'
 
 // id 为 0 表示新建；非 0 表示读取出来的记录，保存时覆盖原行
 const bodySchema = z.object({
@@ -58,8 +58,8 @@ export default defineEventHandler(async (event) => {
   if (id === 0) {
     const { data, error } = await db.from('records').insert(payload).select('id').maybeSingle()
     if (error) throwDbError(error)
-    const newId = (data as { id: number } | null)?.id ?? 0
-    // 新记录拿到真实 id 后，把生成阶段的临时头像搬到正式 key
+    const newId = Number((data as { id: number | string } | null)?.id ?? 0)
+    // 新记录拿到真实 id 后，把生成阶段的临时目录整体搬到正式目录
     const moved = await moveAvatarToRecord(rest.image?.avatar?.url, newId)
     if (moved && rest.image?.avatar) {
       rest.image.avatar.url = moved
@@ -69,15 +69,17 @@ export default defineEventHandler(async (event) => {
     return { id: newId }
   }
 
-  // 若头像仍是临时 key，先搬到当前记录的正式 key，覆盖的是同一对象
+  // 若头像仍在临时目录，先整体搬到当前记录的正式目录
   const moved = await moveAvatarToRecord(rest.image?.avatar?.url, id)
   if (moved && rest.image?.avatar) rest.image.avatar.url = moved
 
-  // 覆盖前记下原头像链接，成功后删除已不再被引用的 Blob 对象（旧版随机 key 残留）
+  // 覆盖前记下原头像链接，成功后删除已不再被引用的 Blob 对象（历史 key 与扩展名残留）
   const { data: oldRow, error: oldError } = await db.from('records').select('data').eq('id', id).maybeSingle()
   if (oldError) throwDbError(oldError)
-  const oldAvatarUrl =
-    ((oldRow as { data?: { image?: { avatar?: { url?: string | null } } } } | null)?.data?.image?.avatar?.url) ?? null
+  const oldData = parseJsonb<{ image?: { avatar?: { url?: string | null } } }>(
+    (oldRow as { data?: unknown } | null)?.data,
+  )
+  const oldAvatarUrl = oldData?.image?.avatar?.url ?? null
 
   const { data, error } = await db
     .from('records')
