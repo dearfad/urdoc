@@ -140,7 +140,7 @@ export default defineEventHandler(async () => {
   "schedules": [
     {
       "name": "pg-keepalive",
-      "cron": "* * * * *",
+      "cron": "0 8 * * *",
       "path": "/api/cron/pg-keepalive",
       "method": "POST",
       "timezone": "Asia/Shanghai"
@@ -149,7 +149,7 @@ export default defineEventHandler(async () => {
 }
 ```
 
-该任务每分钟触发一次保活写入（当前用于验证定时任务是否正常）。EdgeOne 的 cron 使用 5 段表达式，不支持秒级；实际触发时间可能有秒级偏差。
+该任务每天北京时间 08:00 触发一次保活写入。EdgeOne 的 cron 使用 5 段表达式，不支持秒级；实际触发时间可能有秒级偏差。
 
 ### 4. 部署与验证
 

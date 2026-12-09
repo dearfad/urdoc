@@ -7,7 +7,7 @@
   "schedules": [
     {
       "name": "pg-keepalive",
-      "cron": "* * * * *",
+      "cron": "0 12 * * *",
       "path": "/api/cron/pg-keepalive",
       "method": "POST",
       "timezone": "Asia/Shanghai"
