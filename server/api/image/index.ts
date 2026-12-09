@@ -2,6 +2,7 @@ import { handle as bigmodel } from './providers/bigmodel'
 import { handle as agnes } from './providers/agnes'
 import { handle as comfyui } from './providers/comfyui'
 import { handle as remote } from './providers/remote'
+import { persistFaceImages } from '../../utils/avatar-blob'
 
 const handlers: Record<string, (body: any) => any> = {
   bigmodel,
@@ -22,5 +23,10 @@ export default defineEventHandler(async (event) => {
       statusMessage: `不支持的 provider: ${provider}`,
     })
   }
-  return handler(body)
+  const result = await handler(body)
+  // 头像要长期保留：provider 返回的临时链接（BigModel/Agnes、远端短链、本机 ComfyUI）统一转存 Blob
+  if (String(body?.task ?? '') === 'face') {
+    return { ...result, originalUrls: await persistFaceImages(event, result, body?.avatarKey) }
+  }
+  return result
 })

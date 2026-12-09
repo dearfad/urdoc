@@ -1,0 +1,98 @@
+import { z } from 'zod'
+import { deleteAvatarByUrl, moveAvatarToRecord } from '../../utils/avatar-blob'
+import { createPgClient } from '../../utils/pg'
+
+// id 为 0 表示新建；非 0 表示读取出来的记录，保存时覆盖原行
+const bodySchema = z.object({
+  id: z.coerce.number().int().nonnegative().default(0),
+  case: z.object({
+    content: z.record(z.string(), z.unknown()),
+  }),
+  story: z
+    .object({
+      content: z.string().nullable(),
+    })
+    .optional(),
+  image: z
+    .object({
+      avatar: z
+        .object({
+          url: z.string(),
+          contentType: z.string().optional(),
+        })
+        .nullable(),
+    })
+    .optional(),
+})
+
+function throwDbError(error: { message: string; code?: string }): never {
+  if (error.code === '42P01') {
+    throw createError({
+      statusCode: 500,
+      statusMessage: '记录表 records 不存在，请先在 EdgeOne 控制台执行 003_records_pg.sql',
+    })
+  }
+  throw createError({ statusCode: 500, statusMessage: error.message })
+}
+
+export default defineEventHandler(async (event) => {
+  // 服务端强制校验教师身份，不依赖前端按钮的禁用状态
+  const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
+  if (user.role !== 'teacher') {
+    throw createError({ statusCode: 403, statusMessage: '仅教师可以保存记录' })
+  }
+
+  const parsed = bodySchema.safeParse(await readBody(event))
+  if (!parsed.success) {
+    throw createError({
+      statusCode: 400,
+      message: '保存内容格式不正确，需要 id 与 case.content，story.content 与 image.avatar 可选',
+    })
+  }
+
+  const { id, ...rest } = parsed.data
+  // data 列只保存 case.content、story.content 与头像链接，不写 base64 或 id
+  const payload = { data: rest }
+  const db = createPgClient()
+
+  if (id === 0) {
+    const { data, error } = await db.from('records').insert(payload).select('id').maybeSingle()
+    if (error) throwDbError(error)
+    const newId = (data as { id: number } | null)?.id ?? 0
+    // 新记录拿到真实 id 后，把生成阶段的临时头像搬到正式 key
+    const moved = await moveAvatarToRecord(rest.image?.avatar?.url, newId)
+    if (moved && rest.image?.avatar) {
+      rest.image.avatar.url = moved
+      const { error: fixError } = await db.from('records').update({ data: rest }).eq('id', newId)
+      if (fixError) throwDbError(fixError)
+    }
+    return { id: newId }
+  }
+
+  // 若头像仍是临时 key，先搬到当前记录的正式 key，覆盖的是同一对象
+  const moved = await moveAvatarToRecord(rest.image?.avatar?.url, id)
+  if (moved && rest.image?.avatar) rest.image.avatar.url = moved
+
+  // 覆盖前记下原头像链接，成功后删除已不再被引用的 Blob 对象（旧版随机 key 残留）
+  const { data: oldRow, error: oldError } = await db.from('records').select('data').eq('id', id).maybeSingle()
+  if (oldError) throwDbError(oldError)
+  const oldAvatarUrl =
+    ((oldRow as { data?: { image?: { avatar?: { url?: string | null } } } } | null)?.data?.image?.avatar?.url) ?? null
+
+  const { data, error } = await db
+    .from('records')
+    .update(payload)
+    .eq('id', id)
+    .select('id')
+    .maybeSingle()
+  if (error) throwDbError(error)
+  if (!data) {
+    throw createError({ statusCode: 404, statusMessage: `记录 #${id} 不存在，无法覆盖保存` })
+  }
+
+  if (oldAvatarUrl && oldAvatarUrl !== rest.image?.avatar?.url) {
+    await deleteAvatarByUrl(oldAvatarUrl)
+  }
+
+  return { id }
+})

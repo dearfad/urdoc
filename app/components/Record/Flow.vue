@@ -6,6 +6,12 @@
       <div class="flex min-w-0 items-center gap-2">
         <UIcon name="i-lucide-workflow" class="text-primary size-4" />
         <h2 class="text-highlighted text-xs font-semibold tracking-wide">{{ t('flow.title') }}</h2>
+        <UBadge
+          :label="record.id === 0 ? t('flow.newRecordBadge') : t('flow.recordId', { id: record.id })"
+          :color="record.id === 0 ? 'neutral' : 'primary'"
+          variant="subtle"
+          size="xs"
+        />
         <span class="text-muted text-[11px] sm:hidden">{{ t('flow.hintMobile') }}</span>
         <span class="text-muted hidden text-[11px] sm:inline">{{ t('flow.hintDesktop') }}</span>
       </div>
@@ -13,6 +19,48 @@
         <span v-if="staleCount" class="text-warning flex items-center gap-1 text-[11px]">
           <UIcon name="i-lucide-triangle-alert" class="size-3.5" />
           {{ t('flow.stale', { count: staleCount }) }}
+        </span>
+        <span :title="t('flow.newRecordHint')" class="inline-flex">
+          <UButton
+            icon="i-lucide-file-plus"
+            :label="t('flow.newRecord')"
+            size="xs"
+            variant="ghost"
+            color="neutral"
+            @click="handleNew"
+          />
+        </span>
+        <span :title="t('flow.readHint')" class="inline-flex">
+          <UButton
+            icon="i-lucide-download"
+            :label="t('flow.read')"
+            size="xs"
+            variant="ghost"
+            color="neutral"
+            :loading="isReading"
+            @click="handleRead"
+          />
+        </span>
+        <span
+          :title="
+            !isTeacher
+              ? t('flow.saveTeacherOnly')
+              : record.id === 0
+                ? t('flow.saveHint')
+                : t('flow.saveOverwriteHint', { id: record.id })
+          "
+          class="inline-flex"
+        >
+          <UButton
+            icon="i-lucide-save"
+            :label="t('flow.save')"
+            size="xs"
+            variant="ghost"
+            :color="isTeacher ? 'primary' : 'neutral'"
+            :disabled="!isTeacher || !canSave || isGenerating"
+            :loading="isSaving"
+            @click="handleSave"
+          />
         </span>
         <UButton
           icon="i-lucide-rotate-ccw"
@@ -70,6 +118,54 @@
   </section>
 
   <UModal
+    v-model:open="isReadOpen"
+    :title="t('flow.readTitle')"
+    :description="t('flow.readDescription')"
+    :ui="{ footer: 'justify-end' }"
+  >
+    <template #body>
+      <div v-if="records.length" class="max-h-72 space-y-1 overflow-y-auto">
+        <button
+          v-for="row in records"
+          :key="row.id"
+          type="button"
+          class="border-default hover:bg-elevated flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors"
+          :class="
+            selectedRecordId === row.id
+              ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
+              : 'bg-default'
+          "
+          @click="selectedRecordId = row.id"
+        >
+          <UIcon name="i-lucide-file-text" class="text-muted size-4 shrink-0" />
+          <span class="min-w-0 flex-1">
+            <span class="text-highlighted block truncate text-xs font-medium">
+              {{ t('flow.recordId', { id: row.id }) }}
+            </span>
+            <span class="text-muted block truncate text-[11px]">{{ recordPreview(row) }}</span>
+          </span>
+          <UIcon
+            v-if="selectedRecordId === row.id"
+            name="i-lucide-circle-check"
+            class="text-primary size-4 shrink-0"
+          />
+        </button>
+      </div>
+      <p v-else class="text-muted text-sm">{{ t('flow.readEmpty') }}</p>
+    </template>
+    <template #footer="{ close }">
+      <UButton :label="t('common.cancel')" color="neutral" variant="ghost" @click="close" />
+      <UButton
+        :label="t('flow.readConfirm')"
+        icon="i-lucide-download"
+        color="primary"
+        :disabled="selectedRecordId === null"
+        @click="handleConfirmRead(close)"
+      />
+    </template>
+  </UModal>
+
+  <UModal
     v-model:open="isResetOpen"
     :title="t('flow.clearTitle')"
     :description="t('flow.clearDescription')"
@@ -84,13 +180,135 @@
 
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
+import type { CaseContent } from '~/types/case'
 import type { RecordFlowNode, RecordStepKey } from '~/types/record'
+
+type SavedRecord = {
+  id: number
+  data: {
+    case?: { content?: CaseContent | null }
+    story?: { content?: string | null }
+    image?: { avatar?: { url?: string | null; contentType?: string } | null }
+  } | null
+}
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const toast = useToast()
 
 const record = useRecordStore()
 const route = useRoute()
+const caseStore = useCaseStore()
+const storyStore = useStoryStore()
+const imageStore = useImageStore()
+const { session, loggedIn } = useUserSession()
+
+const isTeacher = computed(() => loggedIn.value && session.value?.user?.role === 'teacher')
+const hasCaseContent = computed(() => {
+  const content = caseStore.case.content
+  return !!content && Object.keys(content).length > 0
+})
+const hasStoryContent = computed(() => !!storyStore.story.content?.trim())
+const hasAvatar = computed(() => !!imageStore.faceImages[0]?.url)
+const canSave = computed(() => hasCaseContent.value || hasStoryContent.value || hasAvatar.value)
+const isReading = ref(false)
+const isSaving = ref(false)
+const isReadOpen = ref(false)
+const records = ref<SavedRecord[]>([])
+const selectedRecordId = ref<number | null>(null)
+
+function errorMessage(error: any, fallback: string): string {
+  return error?.data?.statusMessage || error?.data?.message || error?.statusMessage || fallback
+}
+
+// 列表摘要优先展示病例主诉，其次故事开头，最后退回字段名
+function recordPreview(row: SavedRecord): string {
+  const content = row.data?.case?.content
+  if (content && typeof content === 'object') {
+    const summary = content['主诉'] ?? content['姓名']
+    if (typeof summary === 'string' && summary.trim()) return summary.slice(0, 60)
+    const keys = Object.keys(content)
+    if (keys.length) return keys.slice(0, 5).join('、')
+  }
+  const story = row.data?.story?.content
+  if (typeof story === 'string' && story.trim()) return story.slice(0, 60)
+  return t('flow.recordNoPreview')
+}
+
+async function handleRead() {
+  isReading.value = true
+  try {
+    const response = await $fetch<{ records: SavedRecord[] }>('/api/records')
+    records.value = response.records
+    selectedRecordId.value = null
+    isReadOpen.value = true
+  } catch (error: any) {
+    toast.add({
+      title: errorMessage(error, t('flow.readFailed')),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    isReading.value = false
+  }
+}
+
+function handleConfirmRead(close: () => void) {
+  const row = records.value.find((item) => item.id === selectedRecordId.value)
+  if (!row) {
+    toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
+    return
+  }
+  const caseContent = row.data?.case?.content
+  const storyContent = row.data?.story?.content
+  const avatarUrl = row.data?.image?.avatar?.url
+  const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
+  const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
+  const hasSavedAvatar = typeof avatarUrl === 'string' && !!avatarUrl.trim()
+  if (!hasCase && !hasStory && !hasSavedAvatar) {
+    toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
+    return
+  }
+  caseStore.case.content = hasCase ? (caseContent as CaseContent) : null
+  storyStore.story.content = hasStory ? (storyContent as string) : null
+  imageStore.faceOriginalUrls = hasSavedAvatar ? [avatarUrl as string] : []
+  record.setId(row.id)
+  close()
+  toast.add({ title: t('flow.readSuccess', { id: row.id }), color: 'success', icon: 'i-lucide-circle-check' })
+}
+
+function handleNew() {
+  record.setId(0)
+  toast.add({ title: t('flow.newRecordSuccess'), color: 'success', icon: 'i-lucide-file-plus' })
+}
+
+async function handleSave() {
+  if (!isTeacher.value || !canSave.value) return
+  const content = caseStore.case.content ?? {}
+  const storyContent = storyStore.story.content
+  isSaving.value = true
+  try {
+    const response = await $fetch<{ id: number }>('/api/records', {
+      method: 'POST',
+      body: {
+        id: record.id,
+        case: { content },
+        story: { content: storyContent },
+        image: { avatar: { url: imageStore.faceImages[0]?.url ?? null } },
+      },
+    })
+    record.setId(response.id)
+    toast.add({ title: t('flow.saveSuccess', { id: response.id }), color: 'success', icon: 'i-lucide-circle-check' })
+  } catch (error: any) {
+    toast.add({
+      title: errorMessage(error, t('flow.saveFailed')),
+      color: 'error',
+      icon: 'i-lucide-circle-alert',
+    })
+  } finally {
+    isSaving.value = false
+  }
+}
 
 // 节点文案来自共享的步骤元数据（中文），仅在显示层按当前语言映射
 const stepLabels = computed<Record<RecordStepKey, string>>(() => ({

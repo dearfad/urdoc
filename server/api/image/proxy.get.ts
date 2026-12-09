@@ -4,39 +4,16 @@
 // 经本接口转发后，浏览器拿到的是同源响应，canvas 不再被污染，snapdom 可正常内联导出。
 //
 // 注意：url 来自调用方（页面内的远程图片地址），存在 SSRF 风险，故做基础白名单防护：
-// 仅允许 https，并拒绝指向本机/内网/链路本地地址的主机。
+// 仅允许 http/https，并拒绝指向本机/内网/链路本地地址的主机。
+import { assertSafeRemoteUrl } from '../../utils/remote-url'
+
 export default defineEventHandler(async (event) => {
   const url = (getQuery(event).url as string) || ''
   if (!url) {
     throw createError({ statusCode: 400, statusMessage: '缺少 url 参数' })
   }
 
-  let parsed: URL
-  try {
-    parsed = new URL(url)
-  } catch {
-    throw createError({ statusCode: 400, statusMessage: 'url 格式非法' })
-  }
-
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw createError({ statusCode: 400, statusMessage: '仅支持 http/https' })
-  }
-
-  const host = parsed.hostname.toLowerCase()
-  if (
-    host === 'localhost' ||
-    host.endsWith('.localhost') ||
-    host.endsWith('.local') ||
-    host === '[::1]' ||
-    /^127\./.test(host) ||
-    /^10\./.test(host) ||
-    /^192\.168\./.test(host) ||
-    /^169\.254\./.test(host) ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-    host === '::1'
-  ) {
-    throw createError({ statusCode: 400, statusMessage: '禁止访问内网地址' })
-  }
+  const parsed = assertSafeRemoteUrl(url)
 
   let res: Response
   try {

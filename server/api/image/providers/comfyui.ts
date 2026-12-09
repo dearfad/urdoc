@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { contentTypeFromKey, getAvatarStore } from '../../../utils/avatar-blob'
 import { getRemoteImage } from './remote'
 import { resolveTemplate } from './templates'
 
@@ -12,6 +13,7 @@ export const DEFAULT_COMFY_BASE = 'http://127.0.0.1:8188'
 
 const VIEW_PATH = '/api/image/comfy/view'
 const REMOTE_VIEW_PATH = '/api/image/remote/view'
+const BLOB_PATH = '/api/blob/'
 const POLL_INTERVAL_MS = 1000
 const POLL_TIMEOUT_MS = 5 * 60 * 1000
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -310,6 +312,23 @@ async function resolveInputImage(base: string, image?: string): Promise<InputIma
       buffer: Buffer.from(match[2], 'base64'),
       filename: `urdoc-avatar.${extensionOf(match[1])}`,
       mediaType: match[1],
+    })
+  }
+
+  // 头像已转存 Blob，直接读对象，避免自请求 /api/blob
+  if (source.startsWith(BLOB_PATH)) {
+    const key = source.slice(BLOB_PATH.length).split('?')[0]
+    if (!/^avatars\/[\w-]+\.(png|jpe?g|webp|gif)$/.test(key)) {
+      throw createError({ statusCode: 400, statusMessage: '患者头像地址非法' })
+    }
+    const bytes = await getAvatarStore().get(key, { type: 'arrayBuffer' })
+    if (!bytes) {
+      throw createError({ statusCode: 404, statusMessage: '患者头像不存在，请重新生成' })
+    }
+    return checkedInputImage({
+      buffer: Buffer.from(bytes),
+      filename: key.split('/').pop() || 'urdoc-avatar.png',
+      mediaType: contentTypeFromKey(key),
     })
   }
 

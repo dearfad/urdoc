@@ -31,6 +31,12 @@ export const useRecordStore = defineStore('record', () => {
 
   const id = ref(0)
 
+  // 未保存记录使用稳定的临时 key，多次重新生成头像时覆盖同一对象，不产生孤立 Blob
+  function createTempId() {
+    return `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+  }
+  const tempId = ref(createTempId())
+
   // 全局唯一的生成顺序，八个页面共享并持久化
   const order = ref<RecordStepKey[]>([...DEFAULT_ORDER])
 
@@ -162,10 +168,24 @@ export const useRecordStore = defineStore('record', () => {
     return plan
   }
 
+  // 0 表示尚未保存的新记录；读取或保存成功后写回数据库中的真实 id
+  function setId(next: number | string) {
+    const value = Number(next)
+    const normalized = Number.isInteger(value) && value >= 0 ? value : 0
+    // 从已有记录切回新记录时换一个临时 key；本来就是新记录则保留，避免重复生成残留
+    if (normalized === 0 && id.value !== 0) tempId.value = createTempId()
+    id.value = normalized
+  }
+
+  function regenerateTempId() {
+    tempId.value = createTempId()
+  }
+
   // clearInputs 供「清空记录」使用：连同用户录入的自定义要点、病历教科书设定一起清掉。
   // 叙事医学单页的全量重置依赖这些设定继续生成，因此默认不清。
   function reset(options: { clearInputs?: boolean } = {}) {
     id.value = 0
+    regenerateTempId()
     snapshots.value = {}
     caseStore.reset()
     storyStore.reset()
@@ -181,9 +201,12 @@ export const useRecordStore = defineStore('record', () => {
   return {
     version,
     id,
+    tempId,
     order,
     snapshots,
     nodes,
+    setId,
+    regenerateTempId,
     setOrder,
     moveStep,
     restoreDefaultOrder,

@@ -23,6 +23,9 @@ export function useImageApi() {
 
     _abortController = new AbortController()
 
+    // 头像需要确定性 Blob key：已入库记录用 id，未保存记录用稳定的临时 id
+    const record = useRecordStore()
+
     const isComfyUI =
       options.model?.provider === 'Custom' &&
       String(options.model?.name ?? '').trim().toLowerCase() === 'comfyui'
@@ -45,6 +48,7 @@ export function useImageApi() {
           image: options.image,
           task: options.task,
           template,
+          avatarKey: record.id || record.tempId,
         },
       })
 
