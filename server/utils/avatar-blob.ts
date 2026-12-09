@@ -236,7 +236,7 @@ export async function persistFaceImages(
   return urls
 }
 
-// 新记录拿到真实 id 后，把临时目录整体搬到正式目录；失败时保留原链接不阻断保存
+// 新记录拿到真实 id 后，把临时头像搬到正式 key，同目录其它资产尽力一起搬移；失败时保留原链接不阻断保存
 export async function moveAvatarToRecord(url: string | null | undefined, recordId: number): Promise<string | null> {
   if (!url || !Number.isInteger(recordId) || recordId <= 0) return null
   const key = avatarKeyFromUrl(url)
@@ -257,20 +257,33 @@ export async function moveAvatarToRecord(url: string | null | undefined, recordI
     const [dir, name] = key.split('/')
     if (!/^tmp-[\w-]+$/.test(dir) || !name) return null
     const store = getAvatarStore()
-    const listed = await store.list({ prefix: `${dir}/`, paginate: true })
-    const moved = new Set<string>()
-    for (const blob of listed.blobs) {
-      const fileName = blob.key.slice(dir.length + 1)
-      if (!fileName || !isValidBlobKey(`${dir}/${fileName}`)) continue
-      const bytes = await store.get(blob.key, { type: 'arrayBuffer' })
-      if (!bytes) continue
-      await store.set(`${recordId}/${fileName}`, bytes, { cacheControl: BLOB_CACHE_CONTROL })
-      await store.delete(blob.key)
-      moved.add(fileName)
+    // 主头像按完整 key 直接读取：list 默认最终一致性，刚写入的对象可能列举不到，
+    // 不能让整目录列举结果决定头像链接能否转正
+    const bytes = await store.get(key, { type: 'arrayBuffer', consistency: 'strong' })
+    if (!bytes) {
+      console.warn('[avatar-blob] 临时头像尚未写入 Blob：', key)
+      return null
     }
-    if (!moved.has(name)) return null
     const targetKey = `${recordId}/${name}`
+    await store.set(targetKey, bytes, { cacheControl: BLOB_CACHE_CONTROL })
     await removeOtherExtensions(targetKey)
+    await store.delete(key)
+
+    // 同目录其它资产尽力搬移，失败不影响头像链接保存
+    try {
+      const listed = await store.list({ prefix: `${dir}/`, paginate: true, consistency: 'strong' })
+      for (const blob of listed.blobs) {
+        const fileName = blob.key.slice(dir.length + 1)
+        if (!fileName || !isValidBlobKey(`${dir}/${fileName}`)) continue
+        const extra = await store.get(blob.key, { type: 'arrayBuffer' })
+        if (!extra) continue
+        await store.set(`${recordId}/${fileName}`, extra, { cacheControl: BLOB_CACHE_CONTROL })
+        await store.delete(blob.key)
+      }
+    } catch (error) {
+      console.warn('[avatar-blob] 同目录资源搬运跳过：', dir, error)
+    }
+
     return avatarUrl(targetKey)
   } catch (error) {
     console.warn('[avatar-blob] 临时资源搬运失败：', error)
