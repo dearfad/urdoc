@@ -11,6 +11,13 @@
       "path": "/api/cron/pg-keepalive",
       "method": "POST",
       "timezone": "Asia/Shanghai"
+    },
+    {
+      "name": "cron-test",
+      "cron": "* * * * *",
+      "path": "/api/cron/ping",
+      "method": "POST",
+      "timezone": "Asia/Shanghai"
     }
   ],
   "cloudFunctions": {
