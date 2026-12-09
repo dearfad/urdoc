@@ -3,14 +3,12 @@
   "buildCommand": "pnpm edgeone",
   "installCommand": "pnpm install",
   "outputDirectory": ".output",
-  "nodeVersion": "24.18.0",
+  "nodeVersion": "24.11.0",
   "schedules": [
     {
       "name": "pg-keepalive",
-      "cron": "0 12 * * *",
-      "path": "/api/cron/pg-keepalive",
-      "method": "POST",
-      "timezone": "Asia/Shanghai"
+      "cron": "0 13 * * *",
+      "path": "/api/cron/pg-keepalive"
     }
   ],
   "cloudFunctions": {
