@@ -8,6 +8,20 @@ export function base64ToObjectUrl(base64: string, mediaType: string): string {
   return URL.createObjectURL(new Blob([bytes], { type: mediaType }))
 }
 
+// 把 Blob 转成不含 data: 前缀的纯 base64，供 JSON 接口安全传输二进制。
+// 上传二进制不要用 multipart：部分运行时会按 UTF-8 文本解析文件字节，导致图片不可逆转码。
+export function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = String(reader.result)
+      resolve(result.includes(',') ? result.slice(result.indexOf(',') + 1) : result)
+    }
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
 // 后端解析参考图只认 data URL / 远程链接，blob: URL 需先在客户端转一次
 export async function blobUrlToDataUrl(url: string): Promise<string> {
   if (!url.startsWith('blob:')) return url

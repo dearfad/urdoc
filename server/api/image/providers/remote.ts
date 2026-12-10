@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { detectImageMediaType } from '../../../utils/avatar-blob'
 
 // 自定义远端 OpenAI 兼容图像 API provider。
 // 仅处理 Custom 且名称不是 ComfyUI 的图像模型；内置 BigModel / Agnes 仍走各自原有 handler。
@@ -73,7 +74,10 @@ async function downloadImage(url: string) {
     const res = await fetch(url)
     if (!res.ok) return null
     const buffer = Buffer.from(await res.arrayBuffer())
-    return { base64: buffer.toString('base64'), mediaType: res.headers.get('content-type') || 'image/png' }
+    // 远端图片若已被上游按文本转码，文件头会失效；这样的字节不能进入后续保存流程
+    const mediaType = detectImageMediaType(buffer)
+    if (!mediaType) return null
+    return { base64: buffer.toString('base64'), mediaType }
   } catch {
     return null
   }
@@ -141,7 +145,8 @@ export async function handle(body: RemoteBody): Promise<ImageResult> {
       continue
     }
     if (typeof item?.b64_json === 'string' && item.b64_json) {
-      const mediaType = 'image/png'
+      const mediaType = detectImageMediaType(Buffer.from(item.b64_json, 'base64'))
+      if (!mediaType) continue
       const id = cacheRemoteImage(item.b64_json, mediaType)
       originalUrls.push(`${VIEW_PATH}?id=${encodeURIComponent(id)}`)
       images.push({ base64: item.b64_json, mediaType })

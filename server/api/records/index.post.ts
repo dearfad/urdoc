@@ -11,16 +11,6 @@ function throwDbError(error: { message: string; code?: string }): never {
   throw createError({ statusCode: 500, statusMessage: error.message })
 }
 
-// 表单里的 case / story 用 JSON 字符串传输，避免把结构化数据拆成多个字段
-function parseJsonField(value: FormDataEntryValue | null, fallback: unknown): unknown {
-  if (typeof value !== 'string' || !value.trim()) return fallback
-  try {
-    return JSON.parse(value)
-  } catch {
-    throw createError({ statusCode: 400, statusMessage: '保存内容格式不正确' })
-  }
-}
-
 export default defineEventHandler(async (event) => {
   // 服务端强制校验教师身份，不依赖前端按钮的禁用状态
   const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
@@ -28,15 +18,17 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: '仅教师可以保存记录' })
   }
 
-  const form = await readFormData(event)
-  const id = Number(form.get('id') || 0) || 0
+  // 头像用纯 base64 字符串随 JSON 传输：二进制走 multipart 会在部分运行时被按 UTF-8 文本解析，造成不可逆转码
+  const body = await readBody(event)
+  const id = Number(body?.id ?? 0) || 0
   if (!Number.isInteger(id) || id < 0) {
     throw createError({ statusCode: 400, statusMessage: '记录 id 非法' })
   }
-  const caseContent = parseJsonField(form.get('case'), {})
-  const storyContent = parseJsonField(form.get('story'), null)
-  const avatar = form.get('avatar')
-  const hasAvatar = avatar instanceof File && avatar.size > 0
+  const caseContent = body?.case && typeof body.case === 'object' ? body.case : {}
+  const storyContent = typeof body?.story === 'string' ? body.story : null
+  const rawAvatar = typeof body?.avatar === 'string' ? body.avatar.trim() : ''
+  const avatarBase64 = rawAvatar.includes(',') ? rawAvatar.slice(rawAvatar.indexOf(',') + 1) : rawAvatar
+  const hasAvatar = /^[A-Za-z0-9+/]+={0,2}$/.test(avatarBase64)
 
   // data 列只存内容与头像标记（1 有 / 0 无），图片本体在 Blob 的 <id>/avatar.png
   const payload = {
@@ -59,8 +51,8 @@ export default defineEventHandler(async (event) => {
   // 固定 key：按记录 id 覆盖写入；没有头像时清掉旧对象，保持 Blob 与标记一致
   const avatarKey = `${recordId}/avatar.png`
   if (hasAvatar) {
-    const buffer = Buffer.from(await avatar.arrayBuffer())
-    await putAvatarBuffer(buffer, avatar.type || 'image/png', avatarKey)
+    const buffer = Buffer.from(avatarBase64, 'base64')
+    await putAvatarBuffer(buffer, avatarKey)
   } else {
     try {
       await getAvatarStore().delete(avatarKey)

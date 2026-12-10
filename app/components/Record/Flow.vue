@@ -180,7 +180,7 @@
 
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
-import { revokeObjectUrl } from '~/utils/image'
+import { blobToBase64, revokeObjectUrl } from '~/utils/image'
 import type { CaseContent } from '~/types/case'
 import type { RecordFlowNode, RecordStepKey } from '~/types/record'
 
@@ -292,19 +292,22 @@ async function handleSave() {
   const storyContent = storyStore.story.content
   isSaving.value = true
   try {
-    const form = new FormData()
-    form.append('id', String(record.id))
-    form.append('case', JSON.stringify(content))
-    form.append('story', JSON.stringify(storyContent ?? null))
-    // blob: 与 /api/blob/ 都能直接 fetch，统一按文件上传，服务端写到 <id>/avatar.png
+    // 头像二进制统一转成纯 base64 走 JSON：multipart 的部分运行时会按 UTF-8 文本解析文件字节，
+    // 把 0x89 等非法字节替换成 U+FFFD，存进 Blob 后图片就永久损坏了。
+    let avatarBase64: string | null = null
     if (avatarUrl) {
       const res = await fetch(avatarUrl)
       if (!res.ok) throw new Error('头像读取失败，请重新生成')
-      form.append('avatar', await res.blob(), 'avatar.png')
+      avatarBase64 = await blobToBase64(await res.blob())
     }
     const response = await $fetch<{ id: number }>('/api/records', {
       method: 'POST',
-      body: form,
+      body: {
+        id: record.id,
+        case: content,
+        story: storyContent ?? null,
+        avatar: avatarBase64,
+      },
     })
     record.setId(response.id)
     toast.add({ title: t('flow.saveSuccess', { id: response.id }), color: 'success', icon: 'i-lucide-circle-check' })

@@ -86,6 +86,39 @@ export function contentTypeFromKey(key: string): string {
   return CONTENT_TYPE_BY_EXT[subtype] ?? 'application/octet-stream'
 }
 
+// 按文件头识别图片，避免把已经被文本化的损坏字节当成图片写入 Blob。
+// 典型损坏特征：原始 0x89 变成 UTF-8 替换字符 EF BF BD，PNG 签名不再完整。
+export function detectImageMediaType(buffer: Buffer): string | null {
+  if (
+    buffer.length >= 8 &&
+    buffer[0] === 0x89 &&
+    buffer.toString('ascii', 1, 4) === 'PNG' &&
+    buffer[4] === 0x0d &&
+    buffer[5] === 0x0a &&
+    buffer[6] === 0x1a &&
+    buffer[7] === 0x0a
+  ) {
+    return 'image/png'
+  }
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return 'image/jpeg'
+  }
+  if (
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP'
+  ) {
+    return 'image/webp'
+  }
+  if (
+    buffer.length >= 6 &&
+    (buffer.toString('ascii', 0, 6) === 'GIF87a' || buffer.toString('ascii', 0, 6) === 'GIF89a')
+  ) {
+    return 'image/gif'
+  }
+  return null
+}
+
 // 媒体类型变化时旧扩展名对象不再被引用，顺手删除
 async function removeOtherExtensions(key: string): Promise<void> {
   const base = key.replace(/\.(png|jpe?g|webp|gif)$/i, '')
@@ -100,16 +133,17 @@ async function removeOtherExtensions(key: string): Promise<void> {
   }
 }
 
-export async function putAvatarBuffer(
-  buffer: Buffer,
-  mediaType: string,
-  keyOverride?: string,
-): Promise<string> {
+export async function putAvatarBuffer(buffer: Buffer, keyOverride?: string): Promise<string> {
   if (!buffer.length) throw createError({ statusCode: 502, statusMessage: '头像内容为空' })
   if (buffer.length > MAX_AVATAR_BYTES) {
     throw createError({ statusCode: 413, statusMessage: '头像超过 12MB 限制' })
   }
-  const ext = EXT_BY_MEDIA_TYPE[mediaType.split(';')[0].trim().toLowerCase()] ?? 'png'
+  const detected = detectImageMediaType(buffer)
+  if (!detected) {
+    console.warn('[avatar-blob] 拒绝写入损坏或未知格式的图片，文件头：', buffer.subarray(0, 16).toString('hex'))
+    throw createError({ statusCode: 400, statusMessage: '头像图片数据已损坏或格式不受支持，请重新生成' })
+  }
+  const ext = EXT_BY_MEDIA_TYPE[detected] ?? 'png'
   const key = keyOverride ?? `tmp-${randomUUID()}/avatar.${ext}`
   const body = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength) as ArrayBuffer
   try {
