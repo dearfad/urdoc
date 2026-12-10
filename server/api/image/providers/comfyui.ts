@@ -18,7 +18,7 @@ export const DEFAULT_COMFY_BASE = 'http://127.0.0.1:8188'
 
 const VIEW_PATH = '/api/image/comfy/view'
 const REMOTE_VIEW_PATH = '/api/image/remote/view'
-const BLOB_PATH = '/api/blob/'
+const BLOB_PATH = '/api/blob/records/'
 const POLL_INTERVAL_MS = 1000
 const POLL_TIMEOUT_MS = 5 * 60 * 1000
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024

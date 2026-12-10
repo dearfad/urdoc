@@ -1,6 +1,7 @@
-import { BLOB_CACHE_CONTROL, contentTypeFromKey, isValidBlobKey, readBlobBytes } from '../../utils/avatar-blob'
+import { BLOB_CACHE_CONTROL, contentTypeFromKey, isValidBlobKey, readBlobBytes } from '../../../utils/avatar-blob'
 
-// Blob SDK 不提供公开直链，这里把对象以同源 URL 暴露，供 data 与页面引用
+// Blob SDK 不提供公开直链，这里把对象以同源 URL 暴露，供 data 与页面引用。
+// 路由位于 /api/blob/records/，path 参数即存储 key（如 1/avatar.png）。
 export default defineEventHandler(async (event) => {
   const key = getRouterParam(event, 'path') ?? ''
   if (!isValidBlobKey(key)) {

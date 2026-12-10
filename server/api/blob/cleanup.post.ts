@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const referenced = new Set<string>()
   for (const row of (rows ?? []) as { id: number | string; data?: unknown }[]) {
     const data = parseJsonb<{ image?: { avatar?: unknown } }>(row.data)
-    if (data?.image?.avatar === 1) referenced.add(`${Number(row.id)}/avatar.png`)
+    if (Number(data?.image?.avatar) === 1) referenced.add(`${Number(row.id)}/avatar.png`)
   }
 
   const store = getAvatarStore()

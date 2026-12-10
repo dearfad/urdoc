@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { getStore } from '@edgeone/pages-blob'
 
 const STORE_NAME = 'records'
-const BLOB_PATH = '/api/blob/'
+// 路由位于 /api/blob/records/，URL 与存储 key 通过它衔接
+const BLOB_PATH = '/api/blob/records/'
 // 固定 key 会被覆盖，不能用长缓存；否则重新保存后浏览器/CDN 仍返回旧头像（甚至旧的 404）
 export const BLOB_CACHE_CONTROL = 'public, max-age=0, must-revalidate'
 const MAX_AVATAR_BYTES = 12 * 1024 * 1024
@@ -29,11 +30,9 @@ const CONTENT_TYPE_BY_EXT: Record<string, string> = {
 
 const IMAGE_EXTS = '(?:png|jpe?g|webp|gif)'
 const MEDIA_EXTS = '(?:png|jpe?g|webp|gif|mp4|webm|mp3|wav|ogg|m4a)'
-// 记录头像统一放在 records/<id>/ 下，链接与 key 严格一致
-const RECORD_KEY_PREFIX = 'records/'
-// 一级目录是 records/<id>（临时对象仍是 tmp-<id>），二级是固定语义文件名
+// 一级目录是记录 id（临时对象是 tmp-<id>），二级是固定语义文件名
 const BLOB_KEY_RE = new RegExp(
-  `^(?:${RECORD_KEY_PREFIX}\\d+|tmp-[\\w-]+)/(?:avatar(?:-\\d+)?|illustration|video|audio)\\.${MEDIA_EXTS}$`,
+  `^(?:\\d+|tmp-[\\w-]+)/(?:avatar(?:-\\d+)?|illustration|video|audio)\\.${MEDIA_EXTS}$`,
   'i',
 )
 
@@ -56,9 +55,9 @@ export function isValidBlobKey(key: string): boolean {
   return BLOB_KEY_RE.test(key)
 }
 
-// 记录头像统一 key：records/<id>/avatar.png
+// 记录头像统一 key：<id>/avatar.png，对外链接由 BLOB_PATH 补上 /api/blob/records/
 export function recordAvatarKey(id: number | string): string {
-  return `${RECORD_KEY_PREFIX}${id}/avatar.png`
+  return `${id}/avatar.png`
 }
 
 export function isImageBlobKey(key: string): boolean {
