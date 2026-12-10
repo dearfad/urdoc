@@ -2,6 +2,7 @@ import { DefaultChatTransport, isTextUIPart } from 'ai'
 import { Chat } from '@ai-sdk/vue'
 import { useI18n } from 'vue-i18n'
 import type { ContextSectionInput } from '~/utils/context'
+import { revokeObjectUrl } from '~/utils/image'
 import { safeParseJson } from '~/utils/json'
 
 const VERSION = '2026-11-24'
@@ -106,14 +107,13 @@ export const useImageStore = defineStore('image', () => {
 
   const prompt = ref('')
 
-  // 按任务类型分别保存 originalUrls（远程 URL，体积小），避免头像与插图相互覆盖。
-  // images 由 originalUrls 派生为 { url, prompt }，不持久化 base64 data URL，
-  // 否则多张 base64 极易超出 localStorage 配额，导致刷新后数据丢失。
+  // 按任务类型分别保存图片 URL（新生成的是内存 blob: URL，读取历史记录的是 /api/blob/ 链接），
+  // 避免头像与插图相互覆盖。images 由这些 URL 派生为 { url, prompt }。
   const generateOriginalUrls = ref<string[]>([])
   const faceOriginalUrls = ref<string[]>([])
   const illustrationOriginalUrls = ref<string[]>([])
 
-  // 生成每张图片时实际使用的提示词，与 originalUrls 一一对应
+  // 生成每张图片时实际使用的提示词，与图片 URL 一一对应
   const generatePrompts = ref<string[]>([])
   const facePrompts = ref<string[]>([])
   const illustrationPrompts = ref<string[]>([])
@@ -133,6 +133,12 @@ export const useImageStore = defineStore('image', () => {
     const list = Array.isArray(urls) ? urls : []
     const texts = Array.isArray(prompts) ? prompts : []
     return list.map((url, i) => ({ url, prompt: texts[i] ?? '' }))
+  }
+
+  // 替换图片前释放旧的 blob: URL，避免内存泄漏
+  function setImageUrls(target: { value: string[] }, urls: string[]) {
+    target.value.forEach(revokeObjectUrl)
+    target.value = urls
   }
 
   const generateImages = computed(() => withPrompts(generateOriginalUrls.value, generatePrompts.value))
@@ -187,9 +193,9 @@ export const useImageStore = defineStore('image', () => {
     chat.stop()
     chat.messages = []
     prompt.value = ''
-    generateOriginalUrls.value = []
-    faceOriginalUrls.value = []
-    illustrationOriginalUrls.value = []
+    setImageUrls(generateOriginalUrls, [])
+    setImageUrls(faceOriginalUrls, [])
+    setImageUrls(illustrationOriginalUrls, [])
     generatePrompts.value = []
     facePrompts.value = []
     illustrationPrompts.value = []
@@ -260,8 +266,9 @@ export const useImageStore = defineStore('image', () => {
         model: useModelStore().activeModels.image,
       })
       if (result) {
-        generateOriginalUrls.value = result.originalUrls
-        generatePrompts.value = result.originalUrls.map(() => text)
+        const urls = result.images.map((img) => img.url)
+        setImageUrls(generateOriginalUrls, urls)
+        generatePrompts.value = urls.map(() => text)
       }
     } finally {
       finish()
@@ -282,8 +289,9 @@ export const useImageStore = defineStore('image', () => {
         model: useModelStore().activeModels.image,
       })
       if (result) {
-        faceOriginalUrls.value = result.originalUrls
-        facePrompts.value = result.originalUrls.map(() => facePrompt)
+        const urls = result.images.map((img) => img.url)
+        setImageUrls(faceOriginalUrls, urls)
+        facePrompts.value = urls.map(() => facePrompt)
       }
     } finally {
       finish()
@@ -311,8 +319,9 @@ export const useImageStore = defineStore('image', () => {
         model: useModelStore().activeModels.image,
       })
       if (result) {
-        faceOriginalUrls.value = result.originalUrls
-        facePrompts.value = result.originalUrls.map(() => existingPrompt)
+        const urls = result.images.map((img) => img.url)
+        setImageUrls(faceOriginalUrls, urls)
+        facePrompts.value = urls.map(() => existingPrompt)
       }
     } finally {
       finish()
@@ -342,7 +351,7 @@ export const useImageStore = defineStore('image', () => {
     illustrationScenes.value = []
     illustrationDetailText.value = ''
     illustrationDetailPrompts.value = []
-    illustrationOriginalUrls.value = []
+    setImageUrls(illustrationOriginalUrls, [])
     illustrationPrompts.value = []
     try {
       // 第一步：参考已有故事生成 4 段关键情节描述文字
@@ -377,8 +386,9 @@ export const useImageStore = defineStore('image', () => {
           image: faceImage,
         })
         if (r) {
-          originalUrls.push(...r.originalUrls)
-          usedPrompts.push(...r.originalUrls.map(() => p))
+          const urls = r.images.map((img) => img.url)
+          originalUrls.push(...urls)
+          usedPrompts.push(...urls.map(() => p))
           illustrationOriginalUrls.value = [...originalUrls]
           illustrationPrompts.value = [...usedPrompts]
         }

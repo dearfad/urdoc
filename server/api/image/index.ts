@@ -2,7 +2,6 @@ import { handle as bigmodel } from './providers/bigmodel'
 import { handle as agnes } from './providers/agnes'
 import { handle as comfyui } from './providers/comfyui'
 import { handle as remote } from './providers/remote'
-import { persistFaceImages } from '../../utils/avatar-blob'
 
 const handlers: Record<string, (body: any) => any> = {
   bigmodel,
@@ -23,12 +22,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: `不支持的 provider: ${provider}`,
     })
   }
-  const result = await handler(body)
-  // 头像要长期保留：provider 返回的临时链接（BigModel/Agnes、远端短链、本机 ComfyUI）统一转存 Blob
-  if (String(body?.task ?? '') === 'face') {
-    const originalUrls = await persistFaceImages(event, result, body?.avatarKey)
-    // base64 只用于服务端转存，不再回传前端，避免大体积数据进入响应与 localStorage
-    return { ...result, images: [], originalUrls }
-  }
-  return result
+  // provider 统一返回 base64 图片字节，由前端转成 Blob URL；
+  // 服务端不再生成阶段转存 Blob，头像只在点击保存时写入 records/<id>/avatar.png
+  return handler(body)
 })

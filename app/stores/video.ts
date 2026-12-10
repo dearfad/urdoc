@@ -1,3 +1,5 @@
+import { blobUrlToDataUrl } from '~/utils/image'
+
 const VERSION = '2026-06-05'
 
 export type DurationOption = 81 | 121 | 161 | 241 | 441
@@ -87,7 +89,8 @@ export const useVideoStore = defineStore('video', () => {
 
     videoApi.create(refinedPrompt, {
       model: useModelStore().activeModels.video,
-      image: faceUrl || undefined,
+      // 内存里的 blob: URL 后端不认，先转成 data URL
+      image: faceUrl ? await blobUrlToDataUrl(faceUrl) : undefined,
       num_frames,
       frame_rate: 24,
       width: 1152,

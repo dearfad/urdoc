@@ -275,8 +275,8 @@ function buildViewUrl(base: string, image: ComfyImage): string {
   return `${VIEW_PATH}?${params.toString()}`
 }
 
-// 直接从本机 ComfyUI 的 /view 读取字节，供头像转存 Blob 使用。
-// 不能让 persistFaceImages 自请求 buildViewUrl 短链：短链里的 base=127.0.0.1:8188
+// 直接从本机 ComfyUI 的 /view 读取字节，作为统一 base64 输出。
+// 不能自请求 buildViewUrl 短链：短链里的 base=127.0.0.1:8188
 // 在服务端是另一台机器，自请求过去取不到用户本机的图片。
 async function downloadImageBytes(base: string, image: ComfyImage): Promise<{ base64: string; mediaType: string }> {
   const params = new URLSearchParams({
@@ -467,10 +467,9 @@ export async function handle(body: ComfyBody): Promise<ImageResult> {
   const promptId = await submitPrompt(base, workflow)
   const images = await waitForImages(base, promptId, workflow)
 
-  // 头像任务返回图片字节供 Blob 转存，避免 persistFaceImages 自请求短链；
-  // 其余任务仍只返回短链，由浏览器同源加载，localStorage 不存 base64
-  const imageBytes =
-    task === 'face' ? await Promise.all(images.map((img) => downloadImageBytes(base, img))) : []
+  // 所有任务统一返回图片字节（base64），由前端转成 Blob URL 显示；
+  // originalUrls 仅保留兼容旧调用方，新链路不再消费
+  const imageBytes = await Promise.all(images.map((img) => downloadImageBytes(base, img)))
   return { images: imageBytes, originalUrls: images.map((img) => buildViewUrl(base, img)) }
 }
 

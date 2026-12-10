@@ -1,4 +1,5 @@
 import { notifyError, normalizeErrorMessage } from '~/utils/error'
+import { base64ToObjectUrl, blobUrlToDataUrl } from '~/utils/image'
 
 let _status = ref<'idle' | 'streaming' | 'error'>('idle')
 let _error = ref<string | null>(null)
@@ -16,15 +17,12 @@ export function useImageApi() {
       n?: number
       image?: string
     },
-  ): Promise<{ images: { url: string }[]; originalUrls: string[] } | null> {
+  ): Promise<{ images: { url: string }[] } | null> {
     stop()
     _status.value = 'streaming'
     _error.value = null
 
     _abortController = new AbortController()
-
-    // 头像需要确定性 Blob key：已入库记录用 id，未保存记录用稳定的临时 id
-    const record = useRecordStore()
 
     const isComfyUI =
       options.model?.provider === 'Custom' &&
@@ -37,6 +35,8 @@ export function useImageApi() {
       : ''
 
     try {
+      // 参考图在内存里是 blob: URL，后端只认 data URL 或远程链接，先转一次
+      const image = options.image ? await blobUrlToDataUrl(options.image) : undefined
       const result: any = await $fetch('/api/image', {
         method: 'POST',
         signal: _abortController.signal,
@@ -45,21 +45,19 @@ export function useImageApi() {
           model: options.model,
           n: options.n,
           size: options.imageSize,
-          image: options.image,
+          image,
           task: options.task,
           template,
-          avatarKey: record.id || record.tempId,
         },
       })
 
       const images = (result.images || []).map((img: any) => ({
-        url: `data:${img.mediaType};base64,${img.base64}`,
+        url: base64ToObjectUrl(img.base64, img.mediaType),
       }))
-      const originalUrls: string[] = result.originalUrls || []
 
       _status.value = 'idle'
 
-      return { images, originalUrls }
+      return { images }
     } catch (err: any) {
       if (err.name === 'AbortError') {
         _status.value = 'idle'

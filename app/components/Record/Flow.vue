@@ -180,6 +180,7 @@
 
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
+import { revokeObjectUrl } from '~/utils/image'
 import type { CaseContent } from '~/types/case'
 import type { RecordFlowNode, RecordStepKey } from '~/types/record'
 
@@ -188,7 +189,7 @@ type SavedRecord = {
   data: {
     case?: { content?: CaseContent | null }
     story?: { content?: string | null }
-    image?: { avatar?: { url?: string | null; contentType?: string } | null }
+    image?: { avatar?: number }
   } | null
 }
 
@@ -261,23 +262,21 @@ function handleConfirmRead(close: () => void) {
   }
   const caseContent = row.data?.case?.content
   const storyContent = row.data?.story?.content
-  const avatarUrl = row.data?.image?.avatar?.url
   const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
   const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
-  // 历史记录可能存了 agnes 临时外链：这类链接会过期，不能当作可用头像恢复
-  const hasSavedAvatar = typeof avatarUrl === 'string' && avatarUrl.startsWith('/api/blob/')
+  // 头像只存 1/0 标记，读取时按记录 id 拼固定 key
+  const hasSavedAvatar = row.data?.image?.avatar === 1
   if (!hasCase && !hasStory && !hasSavedAvatar) {
     toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
     return
   }
   caseStore.case.content = hasCase ? (caseContent as CaseContent) : null
   storyStore.story.content = hasStory ? (storyContent as string) : null
-  imageStore.faceOriginalUrls = hasSavedAvatar ? [avatarUrl as string] : []
+  // 先释放当前内存里的 blob: URL，再写入历史头像链接
+  imageStore.faceOriginalUrls.forEach(revokeObjectUrl)
+  imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/${row.id}/avatar.png`] : []
   record.setId(row.id)
   close()
-  if (typeof avatarUrl === 'string' && avatarUrl.trim() && !hasSavedAvatar) {
-    toast.add({ title: t('flow.legacyAvatar'), color: 'warning', icon: 'i-lucide-info' })
-  }
   toast.add({ title: t('flow.readSuccess', { id: row.id }), color: 'success', icon: 'i-lucide-circle-check' })
 }
 
@@ -288,24 +287,24 @@ function handleNew() {
 
 async function handleSave() {
   if (!isTeacher.value || !canSave.value) return
-  // 与服务端校验保持一致：外链头像不能写进记录，先拦下来让用户重新生成
   const avatarUrl = imageStore.faceImages[0]?.url ?? null
-  if (avatarUrl && !avatarUrl.startsWith('/api/blob/')) {
-    toast.add({ title: t('flow.legacyAvatar'), color: 'warning', icon: 'i-lucide-info' })
-    return
-  }
   const content = caseStore.case.content ?? {}
   const storyContent = storyStore.story.content
   isSaving.value = true
   try {
+    const form = new FormData()
+    form.append('id', String(record.id))
+    form.append('case', JSON.stringify(content))
+    form.append('story', JSON.stringify(storyContent ?? null))
+    // blob: 与 /api/blob/ 都能直接 fetch，统一按文件上传，服务端写到 <id>/avatar.png
+    if (avatarUrl) {
+      const res = await fetch(avatarUrl)
+      if (!res.ok) throw new Error('头像读取失败，请重新生成')
+      form.append('avatar', await res.blob(), 'avatar.png')
+    }
     const response = await $fetch<{ id: number }>('/api/records', {
       method: 'POST',
-      body: {
-        id: record.id,
-        case: { content },
-        story: { content: storyContent },
-        image: { avatar: { url: avatarUrl } },
-      },
+      body: form,
     })
     record.setId(response.id)
     toast.add({ title: t('flow.saveSuccess', { id: response.id }), color: 'success', icon: 'i-lucide-circle-check' })

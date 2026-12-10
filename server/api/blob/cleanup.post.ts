@@ -1,21 +1,23 @@
-import { collectReferencedBlobKeys, getAvatarStore } from '../../utils/avatar-blob'
-import { createPgClient } from '../../utils/pg'
+import { getAvatarStore } from '../../utils/avatar-blob'
+import { createPgClient, parseJsonb } from '../../utils/pg'
 
-// 回收多次重新生成后、从未写入 records.data 的中间对象
+// 回收不再被记录引用的头像对象。data.image.avatar 只存 1/0，
+// 因此按记录 id 拼固定 key，而不是从 data 里扫描 URL。
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
   if (user.role !== 'teacher') {
     throw createError({ statusCode: 403, statusMessage: '仅教师可以清理头像' })
   }
 
-  const { data: rows, error } = await createPgClient().from('records').select('data')
+  const { data: rows, error } = await createPgClient().from('records').select('id, data')
   if (error) {
     throw createError({ statusCode: 500, statusMessage: error.message })
   }
 
   const referenced = new Set<string>()
-  for (const row of (rows ?? []) as { data?: unknown }[]) {
-    collectReferencedBlobKeys(row.data, referenced)
+  for (const row of (rows ?? []) as { id: number | string; data?: unknown }[]) {
+    const data = parseJsonb<{ image?: { avatar?: unknown } }>(row.data)
+    if (data?.image?.avatar === 1) referenced.add(`${Number(row.id)}/avatar.png`)
   }
 
   const store = getAvatarStore()
