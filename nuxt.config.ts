@@ -30,8 +30,12 @@ export default defineNuxtConfig({
       fallbackLocale: 'en',
     },
   },
-  ignore: ['/app-bak/**/*'],
-  nitro: { ignore: ['/app-bak/**/*'] },
+  nitro: {
+    externals: {
+      // pages-blob 必须参与函数打包，否则 EdgeOne 无法注入 deployCredential，线上会报 Missing deployCredential
+      inline: ['@edgeone/pages-blob'],
+    },
+  },
 
   routeRules: {
     // 首页语言取决于 Accept-Language 与语言 cookie，声明 Vary 防止 CDN 把首个用户的语言缓存给其他人
