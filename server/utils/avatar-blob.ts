@@ -2,11 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { getStore } from '@edgeone/pages-blob'
 
 const STORE_NAME = 'records'
-const LEGACY_STORE_NAME = 'urdoc-record-avatars'
-const LEGACY_BLOB_PREFIX = 'avatars/'
 const BLOB_PATH = '/api/blob/'
-// 固定 key 会被覆盖，不能使用 immutable 长缓存，否则重新保存后仍读旧头像
-export const BLOB_CACHE_CONTROL = 'public, max-age=3600'
+// 固定 key 会被覆盖，不能用长缓存；否则重新保存后浏览器/CDN 仍返回旧头像（甚至旧的 404）
+export const BLOB_CACHE_CONTROL = 'public, max-age=0, must-revalidate'
 const MAX_AVATAR_BYTES = 12 * 1024 * 1024
 
 const EXT_BY_MEDIA_TYPE: Record<string, string> = {
@@ -31,9 +29,13 @@ const CONTENT_TYPE_BY_EXT: Record<string, string> = {
 
 const IMAGE_EXTS = '(?:png|jpe?g|webp|gif)'
 const MEDIA_EXTS = '(?:png|jpe?g|webp|gif|mp4|webm|mp3|wav|ogg|m4a)'
-// 一级目录是记录 id，二级是固定语义文件名
-const BLOB_KEY_RE = new RegExp(`^(?:\\d+|tmp-[\\w-]+)/(?:avatar(?:-\\d+)?|illustration|video|audio)\\.${MEDIA_EXTS}$`, 'i')
-const LEGACY_KEY_RE = new RegExp(`^${LEGACY_BLOB_PREFIX}[\\w-]+\\.${IMAGE_EXTS}$`, 'i')
+// 记录头像统一放在 records/<id>/ 下，链接与 key 严格一致
+const RECORD_KEY_PREFIX = 'records/'
+// 一级目录是 records/<id>（临时对象仍是 tmp-<id>），二级是固定语义文件名
+const BLOB_KEY_RE = new RegExp(
+  `^(?:${RECORD_KEY_PREFIX}\\d+|tmp-[\\w-]+)/(?:avatar(?:-\\d+)?|illustration|video|audio)\\.${MEDIA_EXTS}$`,
+  'i',
+)
 
 function createStore(name: string) {
   const projectId = process.env.EDGEONE_PROJECT_ID
@@ -46,11 +48,6 @@ export function getAvatarStore() {
   return createStore(STORE_NAME)
 }
 
-// 历史 key 的只读兼容
-function getLegacyAvatarStore() {
-  return createStore(LEGACY_STORE_NAME)
-}
-
 function avatarUrl(key: string): string {
   return `${BLOB_PATH}${key}`
 }
@@ -59,26 +56,21 @@ export function isValidBlobKey(key: string): boolean {
   return BLOB_KEY_RE.test(key)
 }
 
-export function isLegacyAvatarKey(key: string): boolean {
-  return LEGACY_KEY_RE.test(key)
+// 记录头像统一 key：records/<id>/avatar.png
+export function recordAvatarKey(id: number | string): string {
+  return `${RECORD_KEY_PREFIX}${id}/avatar.png`
 }
 
 export function isImageBlobKey(key: string): boolean {
   return new RegExp(`\\.${IMAGE_EXTS}$`, 'i').test(key)
 }
 
-// 历史 avatars/ key 先在新 store 找（store 改名场景），再回退旧 store（新 store 场景）
+// 读操作强制 strong：SDK 默认 eventual 走 CDN 缓存域，刚写入的对象可能读不到
+const READ_OPTIONS = { type: 'arrayBuffer', consistency: 'strong' } as const
+
+// 严格按 key 读取，不做任何路径回退
 export async function readBlobBytes(key: string): Promise<ArrayBuffer | null> {
-  if (isLegacyAvatarKey(key)) {
-    try {
-      const bytes = await getAvatarStore().get(key, { type: 'arrayBuffer' })
-      if (bytes) return bytes
-    } catch {
-      // 新 store 里没有历史对象，回退旧 store
-    }
-    return getLegacyAvatarStore().get(key, { type: 'arrayBuffer' })
-  }
-  return getAvatarStore().get(key, { type: 'arrayBuffer' })
+  return getAvatarStore().get(key, READ_OPTIONS)
 }
 
 export function contentTypeFromKey(key: string): string {

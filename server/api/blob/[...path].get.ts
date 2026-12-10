@@ -1,15 +1,9 @@
-import {
-  BLOB_CACHE_CONTROL,
-  contentTypeFromKey,
-  isLegacyAvatarKey,
-  isValidBlobKey,
-  readBlobBytes,
-} from '../../utils/avatar-blob'
+import { BLOB_CACHE_CONTROL, contentTypeFromKey, isValidBlobKey, readBlobBytes } from '../../utils/avatar-blob'
 
 // Blob SDK 不提供公开直链，这里把对象以同源 URL 暴露，供 data 与页面引用
 export default defineEventHandler(async (event) => {
   const key = getRouterParam(event, 'path') ?? ''
-  if (!isValidBlobKey(key) && !isLegacyAvatarKey(key)) {
+  if (!isValidBlobKey(key)) {
     throw createError({ statusCode: 400, statusMessage: '非法资源地址' })
   }
 
@@ -23,10 +17,7 @@ export default defineEventHandler(async (event) => {
     })
   }
   if (!bytes) {
-    throw createError({
-      statusCode: 404,
-      statusMessage: isLegacyAvatarKey(key) ? '历史头像已失效，请重新生成' : '资源不存在',
-    })
+    throw createError({ statusCode: 404, statusMessage: '资源不存在' })
   }
 
   setHeader(event, 'Content-Type', contentTypeFromKey(key))

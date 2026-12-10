@@ -180,7 +180,7 @@
 
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
-import { blobToBase64, revokeObjectUrl } from '~/utils/image'
+import { blobToPngBase64, revokeObjectUrl } from '~/utils/image'
 import type { CaseContent } from '~/types/case'
 import type { RecordFlowNode, RecordStepKey } from '~/types/record'
 
@@ -264,8 +264,8 @@ function handleConfirmRead(close: () => void) {
   const storyContent = row.data?.story?.content
   const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
   const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
-  // 头像只存 1/0 标记，读取时按记录 id 拼固定 key
-  const hasSavedAvatar = row.data?.image?.avatar === 1
+  // 头像只存 1/0 标记；Data API 可能把 jsonb 里的数字转成字符串，统一按数字比较
+  const hasSavedAvatar = Number(row.data?.image?.avatar) === 1
   if (!hasCase && !hasStory && !hasSavedAvatar) {
     toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
     return
@@ -274,7 +274,7 @@ function handleConfirmRead(close: () => void) {
   storyStore.story.content = hasStory ? (storyContent as string) : null
   // 先释放当前内存里的 blob: URL，再写入历史头像链接
   imageStore.faceOriginalUrls.forEach(revokeObjectUrl)
-  imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/${row.id}/avatar.png`] : []
+  imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/records/${row.id}/avatar.png`] : []
   record.setId(row.id)
   close()
   toast.add({ title: t('flow.readSuccess', { id: row.id }), color: 'success', icon: 'i-lucide-circle-check' })
@@ -298,7 +298,7 @@ async function handleSave() {
     if (avatarUrl) {
       const res = await fetch(avatarUrl)
       if (!res.ok) throw new Error('头像读取失败，请重新生成')
-      avatarBase64 = await blobToBase64(await res.blob())
+      avatarBase64 = await blobToPngBase64(await res.blob())
     }
     const response = await $fetch<{ id: number }>('/api/records', {
       method: 'POST',

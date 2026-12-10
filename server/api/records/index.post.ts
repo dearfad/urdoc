@@ -1,4 +1,4 @@
-import { getAvatarStore, putAvatarBuffer } from '../../utils/avatar-blob'
+import { getAvatarStore, putAvatarBuffer, recordAvatarKey } from '../../utils/avatar-blob'
 import { createPgClient } from '../../utils/pg'
 
 function throwDbError(error: { message: string; code?: string }): never {
@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // 固定 key：按记录 id 覆盖写入；没有头像时清掉旧对象，保持 Blob 与标记一致
-  const avatarKey = `${recordId}/avatar.png`
+  const avatarKey = recordAvatarKey(recordId)
   if (hasAvatar) {
     const buffer = Buffer.from(avatarBase64, 'base64')
     await putAvatarBuffer(buffer, avatarKey)
