@@ -264,7 +264,8 @@ function handleConfirmRead(close: () => void) {
   const avatarUrl = row.data?.image?.avatar?.url
   const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
   const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
-  const hasSavedAvatar = typeof avatarUrl === 'string' && !!avatarUrl.trim()
+  // 历史记录可能存了 agnes 临时外链：这类链接会过期，不能当作可用头像恢复
+  const hasSavedAvatar = typeof avatarUrl === 'string' && avatarUrl.startsWith('/api/blob/')
   if (!hasCase && !hasStory && !hasSavedAvatar) {
     toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
     return
@@ -274,6 +275,9 @@ function handleConfirmRead(close: () => void) {
   imageStore.faceOriginalUrls = hasSavedAvatar ? [avatarUrl as string] : []
   record.setId(row.id)
   close()
+  if (typeof avatarUrl === 'string' && avatarUrl.trim() && !hasSavedAvatar) {
+    toast.add({ title: t('flow.legacyAvatar'), color: 'warning', icon: 'i-lucide-info' })
+  }
   toast.add({ title: t('flow.readSuccess', { id: row.id }), color: 'success', icon: 'i-lucide-circle-check' })
 }
 
@@ -284,6 +288,12 @@ function handleNew() {
 
 async function handleSave() {
   if (!isTeacher.value || !canSave.value) return
+  // 与服务端校验保持一致：外链头像不能写进记录，先拦下来让用户重新生成
+  const avatarUrl = imageStore.faceImages[0]?.url ?? null
+  if (avatarUrl && !avatarUrl.startsWith('/api/blob/')) {
+    toast.add({ title: t('flow.legacyAvatar'), color: 'warning', icon: 'i-lucide-info' })
+    return
+  }
   const content = caseStore.case.content ?? {}
   const storyContent = storyStore.story.content
   isSaving.value = true
@@ -294,7 +304,7 @@ async function handleSave() {
         id: record.id,
         case: { content },
         story: { content: storyContent },
-        image: { avatar: { url: imageStore.faceImages[0]?.url ?? null } },
+        image: { avatar: { url: avatarUrl } },
       },
     })
     record.setId(response.id)

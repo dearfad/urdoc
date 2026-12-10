@@ -410,6 +410,7 @@
     "readDescription": "选择一条已保存的记录，读取后覆盖当前病例、故事、头像链接与记录 ID。",
     "readConfirm": "读取所选记录",
     "readSuccess": "已读取记录 #{id} 的内容",
+    "legacyAvatar": "该记录的头像为旧格式外链，可能已失效，请重新生成头像后再保存",
     "readEmpty": "暂无已保存的记录",
     "readFailed": "读取失败",
     "recordId": "记录 #{id}",

@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   } catch (error: any) {
     throw createError({
       statusCode: 503,
-      statusMessage: error?.message || 'Blob 存储不可用，请检查 EDGEONE_PROJECT_ID 与 EDGEONE_API_TOKEN',
+      statusMessage: error?.message || 'Blob 存储不可用，请检查 EdgeOne 项目绑定与 records 命名空间',
     })
   }
   if (!bytes) {

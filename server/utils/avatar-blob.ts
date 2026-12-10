@@ -53,11 +53,10 @@ export function getLegacyAvatarStore() {
   return createStore(LEGACY_STORE_NAME)
 }
 
-function hasBlobCredentials(): boolean {
-  return (
-    !!(process.env.EDGEONE_PROJECT_ID && process.env.EDGEONE_API_TOKEN) ||
-    !!process.env.PAGES_BLOB_DEPLOY_CREDENTIAL
-  )
+// 是否允许转存失败时退回 provider 原始链接。默认关闭：记录只允许保存 /api/blob 链接，
+// 否则外部临时链接过期后，另一台电脑读取记录必然看不到头像。仅本地无凭证开发时显式开启。
+function canFallbackToOriginalUrl(): boolean {
+  return process.env.BLOB_ALLOW_FALLBACK === 'true' || process.env.BLOB_ALLOW_FALLBACK === '1'
 }
 
 export function avatarUrl(key: string): string {
@@ -80,6 +79,16 @@ export function avatarKeyFromUrl(url: string): string | null {
   if (!url.startsWith(BLOB_PATH)) return null
   const key = url.slice(BLOB_PATH.length).split(/[?#]/)[0]
   return isValidBlobKey(key) || isLegacyAvatarKey(key) ? key : null
+}
+
+// 记录中的头像链接必须是合法的 /api/blob 地址，避免把 provider 临时外链写进数据库
+export function isBlobAvatarUrl(url: unknown): url is string {
+  return typeof url === 'string' && !!avatarKeyFromUrl(url)
+}
+
+// 临时目录的 key 必须在保存记录时转成 <记录 id>/ 目录，否则 cleanup 会把它当垃圾回收
+export function isTemporaryBlobKey(key: string): boolean {
+  return /^tmp-[\w-]+\//.test(key)
 }
 
 // 递归收集 data 中所有 /api/blob/ 链接，新增媒体字段时无需再改清理逻辑
@@ -199,7 +208,7 @@ export async function fetchAvatarBuffer(
 type ImageResult = { images?: { base64: string; mediaType: string }[]; originalUrls: string[] }
 
 // 生成阶段把图片字节转存到 Blob，并用可覆盖的持久 URL 替换 provider 返回的临时链接。
-// Blob 不可用时保留原链接，避免本地开发或额度耗尽时生图整体失败。
+// 转存失败默认必须报错：若把 agnes 直链写进记录，链接过期或被防盗链拦截后跨设备必然不显示。
 export async function persistFaceImages(
   event: H3Event,
   result: ImageResult,
@@ -225,11 +234,13 @@ export async function persistFaceImages(
       saved = await putAvatarBuffer(buffer, mediaType, normalizedAvatarKey(avatarKey, ext, i, result.originalUrls.length))
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error)
-      // 配了凭证却失败说明配置有误，必须让用户看到；只有完全未配置时才降级保留原链接
-      if (hasBlobCredentials()) {
-        throw createError({ statusCode: 502, statusMessage: `头像转存 Blob 失败：${detail}` })
+      if (!canFallbackToOriginalUrl()) {
+        throw createError({
+          statusCode: 502,
+          statusMessage: `头像转存 Blob 失败（命名空间 ${STORE_NAME}）：${detail}`,
+        })
       }
-      console.warn('[avatar-blob] 未配置 Blob 凭证，保留原链接：', error)
+      console.warn('[avatar-blob] 已按 BLOB_ALLOW_FALLBACK 配置保留 provider 原链接：', error)
     }
     urls.push(saved)
   }

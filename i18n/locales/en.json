@@ -410,6 +410,7 @@
     "readDescription": "Choose a saved record to overwrite the current case, story content, avatar link and record ID.",
     "readConfirm": "Load selected record",
     "readSuccess": "Content loaded from record #{id}",
+    "legacyAvatar": "This record uses a legacy external avatar link that may have expired. Please regenerate the avatar before saving.",
     "readEmpty": "No saved records yet",
     "readFailed": "Failed to load records",
     "recordId": "Record #{id}",

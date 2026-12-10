@@ -350,6 +350,8 @@ const sceneTemplates = computed<Record<CustomScene, ModelTemplate[]>>(() => {
       { label: 'Ollama Local', baseURL: 'http://localhost:11434/v1', modelName: '' },
       // 本地 LocModel 服务：预设接口地址与默认模型名称
       { label: 'LocModel', baseURL: 'http://127.0.0.1:8686/v1', modelName: 'locmodel' },
+      // 本地 Strata 服务：预设接口地址与默认模型名称
+      { label: 'strata', baseURL: 'http://127.0.0.1:47831/v1', modelName: 'qwen4-35b-a3b-compact' },
     ],
     image: [blankTemplate, comfyuiTemplate],
     audio: [blankTemplate, comfyuiTemplate],

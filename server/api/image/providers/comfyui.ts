@@ -275,6 +275,22 @@ function buildViewUrl(base: string, image: ComfyImage): string {
   return `${VIEW_PATH}?${params.toString()}`
 }
 
+// 直接从本机 ComfyUI 的 /view 读取字节，供头像转存 Blob 使用。
+// 不能让 persistFaceImages 自请求 buildViewUrl 短链：短链里的 base=127.0.0.1:8188
+// 在服务端是另一台机器，自请求过去取不到用户本机的图片。
+async function downloadImageBytes(base: string, image: ComfyImage): Promise<{ base64: string; mediaType: string }> {
+  const params = new URLSearchParams({
+    filename: image.filename,
+    subfolder: image.subfolder,
+    type: image.type,
+  })
+  const res = await comfyFetch(base, `/view?${params.toString()}`)
+  return {
+    base64: Buffer.from(await res.arrayBuffer()).toString('base64'),
+    mediaType: res.headers.get('content-type') || 'image/png',
+  }
+}
+
 interface InputImage {
   buffer: Buffer
   filename: string
@@ -451,8 +467,11 @@ export async function handle(body: ComfyBody): Promise<ImageResult> {
   const promptId = await submitPrompt(base, workflow)
   const images = await waitForImages(base, promptId, workflow)
 
-  // useImageApi 允许 images 为空，imageStore 只消费 originalUrls
-  return { images: [], originalUrls: images.map((img) => buildViewUrl(base, img)) }
+  // 头像任务返回图片字节供 Blob 转存，避免 persistFaceImages 自请求短链；
+  // 其余任务仍只返回短链，由浏览器同源加载，localStorage 不存 base64
+  const imageBytes =
+    task === 'face' ? await Promise.all(images.map((img) => downloadImageBytes(base, img))) : []
+  return { images: imageBytes, originalUrls: images.map((img) => buildViewUrl(base, img)) }
 }
 
 // 视频侧图生视频 provider 复用本机地址校验、输入图上传与 /prompt 提交等工具

@@ -26,7 +26,9 @@ export default defineEventHandler(async (event) => {
   const result = await handler(body)
   // 头像要长期保留：provider 返回的临时链接（BigModel/Agnes、远端短链、本机 ComfyUI）统一转存 Blob
   if (String(body?.task ?? '') === 'face') {
-    return { ...result, originalUrls: await persistFaceImages(event, result, body?.avatarKey) }
+    const originalUrls = await persistFaceImages(event, result, body?.avatarKey)
+    // base64 只用于服务端转存，不再回传前端，避免大体积数据进入响应与 localStorage
+    return { ...result, images: [], originalUrls }
   }
   return result
 })
