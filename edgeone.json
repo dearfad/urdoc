@@ -7,8 +7,10 @@
   "schedules": [
     {
       "name": "pg-keepalive",
-      "cron": "0 16 * * *",
-      "path": "/api/cron/pg-keepalive"
+      "cron": "20 16 * * *",
+      "path": "/api/cron/pg-keepalive",
+      "method": "POST",
+      "timezone": "Asia/Shanghai"
     }
   ],
   "cloudFunctions": {
