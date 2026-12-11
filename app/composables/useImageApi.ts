@@ -5,6 +5,9 @@ let _status = ref<'idle' | 'streaming' | 'error'>('idle')
 let _error = ref<string | null>(null)
 let _abortController: AbortController | null = null
 
+// 生成图片统一为 1:1；若想进一步压缩 Blob 体积，可改成 '768x768'
+const DEFAULT_IMAGE_SIZE = '1024x1024'
+
 export function useImageApi() {
   const modelStore = useModelStore()
 
@@ -44,7 +47,7 @@ export function useImageApi() {
           prompt,
           model: options.model,
           n: options.n,
-          size: options.imageSize,
+          size: options.imageSize ?? DEFAULT_IMAGE_SIZE,
           image,
           task: options.task,
           template,

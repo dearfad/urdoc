@@ -55,9 +55,9 @@ export function isValidBlobKey(key: string): boolean {
   return BLOB_KEY_RE.test(key)
 }
 
-// 记录头像统一 key：<id>/avatar.png，对外链接由 BLOB_PATH 补上 /api/blob/records/
+// 记录头像统一 key：<id>/avatar.jpg，对外链接由 BLOB_PATH 补上 /api/blob/records/
 export function recordAvatarKey(id: number | string): string {
-  return `${id}/avatar.png`
+  return `${id}/avatar.jpg`
 }
 
 export function isImageBlobKey(key: string): boolean {

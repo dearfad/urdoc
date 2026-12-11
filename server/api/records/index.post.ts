@@ -26,15 +26,18 @@ export default defineEventHandler(async (event) => {
   }
   const caseContent = body?.case && typeof body.case === 'object' ? body.case : {}
   const storyContent = typeof body?.story === 'string' ? body.story : null
+  const rawTest = body?.test
+  const testContent = rawTest && typeof rawTest === 'object' ? rawTest : typeof rawTest === 'string' ? rawTest : null
   const rawAvatar = typeof body?.avatar === 'string' ? body.avatar.trim() : ''
   const avatarBase64 = rawAvatar.includes(',') ? rawAvatar.slice(rawAvatar.indexOf(',') + 1) : rawAvatar
   const hasAvatar = /^[A-Za-z0-9+/]+={0,2}$/.test(avatarBase64)
 
-  // data 列只存内容与头像标记（1 有 / 0 无），图片本体在 Blob 的 <id>/avatar.png
+  // data 列只存内容与头像标记（1 有 / 0 无），图片本体在 Blob 的 <id>/avatar.jpg
   const payload = {
     data: {
       case: { content: caseContent },
       story: { content: storyContent },
+      test: { content: testContent },
       image: { avatar: hasAvatar ? 1 : 0 },
     },
   }

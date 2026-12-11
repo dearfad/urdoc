@@ -1,6 +1,6 @@
-import { parse } from 'partial-json'
 import { isReasoningUIPart, isTextUIPart } from 'ai'
 import { safeParseJson } from '~/utils/json'
+import { caseContentEntries, orderCaseContent } from '~/types/case'
 
 const VERSION = '2026-05-31'
 
@@ -90,7 +90,7 @@ export const useCaseStore = defineStore('case', () => {
     if (isTextUIPart(part) && part.text?.trim()) {
       const parsed = safeParseJson(part.text)
       if (parsed !== null) {
-        case_.value.content = parsed
+        case_.value.content = orderCaseContent(parsed)
       }
     }
   }
@@ -183,8 +183,7 @@ export const useCaseStore = defineStore('case', () => {
     if (!case_.value.content) return ''
     if (typeof case_.value.content === 'string') return ''
     try {
-      const raw = JSON.stringify(case_.value.content)
-      return Object.entries(parse(raw))
+      return caseContentEntries(case_.value.content)
         .map(([key, value]) => `**${key}**：${value}`)
         .join('\n\n')
     } catch {

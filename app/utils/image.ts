@@ -22,11 +22,12 @@ export function blobToBase64(blob: Blob): Promise<string> {
   })
 }
 
-// 把任意浏览器可解码的图片统一转成标准 PNG 的 base64。
+// 把任意浏览器可解码的图片统一转成 JPG 的 base64，用于压缩 EdgeOne Blob 里的头像体积。
 // 为什么在客户端做：无需新增图像处理依赖，EdgeOne 云函数也不必引入原生模块；
-// PNG 无损、浏览器通吃，且能让 avatar.png 的扩展名、Content-Type 与实际字节一致。
-// 注意：TIFF 等浏览器本身无法解码的格式会在这里报错，需先转成浏览器支持的格式。
-export async function blobToPngBase64(blob: Blob): Promise<string> {
+// JPG 编码浏览器通吃，质量 0.85 时照片类头像通常比 PNG 小一个数量级。
+// 注意：JPG 不支持透明通道，先填白底再绘制，避免带 alpha 的源图出现黑边。
+// TIFF 等浏览器本身无法解码的格式会在这里报错，需先转成浏览器支持的格式。
+export async function blobToJpegBase64(blob: Blob, quality = 0.85): Promise<string> {
   const bitmap = await createImageBitmap(blob)
   try {
     const canvas = document.createElement('canvas')
@@ -35,14 +36,20 @@ export async function blobToPngBase64(blob: Blob): Promise<string> {
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('无法创建 Canvas 上下文，图片转换失败')
 
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(bitmap, 0, 0)
-    const pngBlob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((result) => {
-        if (result) resolve(result)
-        else reject(new Error('PNG 编码失败'))
-      }, 'image/png')
+    const jpegBlob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) => {
+          if (result?.type === 'image/jpeg') resolve(result)
+          else reject(new Error('JPG 编码失败，浏览器不支持该格式'))
+        },
+        'image/jpeg',
+        quality,
+      )
     })
-    return await blobToBase64(pngBlob)
+    return await blobToBase64(jpegBlob)
   } finally {
     bitmap.close()
   }

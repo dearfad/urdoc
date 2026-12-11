@@ -180,15 +180,18 @@
 
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
-import { blobToPngBase64, revokeObjectUrl } from '~/utils/image'
+import { blobToJpegBase64, revokeObjectUrl } from '~/utils/image'
+import { orderCaseContent } from '~/types/case'
 import type { CaseContent } from '~/types/case'
 import type { RecordFlowNode, RecordStepKey } from '~/types/record'
+import type { Test } from '~/types/test'
 
 type SavedRecord = {
   id: number
   data: {
     case?: { content?: CaseContent | null }
     story?: { content?: string | null }
+    test?: { content?: Test['content'] }
     image?: { avatar?: number }
   } | null
 }
@@ -201,6 +204,7 @@ const record = useRecordStore()
 const route = useRoute()
 const caseStore = useCaseStore()
 const storyStore = useStoryStore()
+const testStore = useTestStore()
 const imageStore = useImageStore()
 const { session, loggedIn } = useUserSession()
 
@@ -210,8 +214,13 @@ const hasCaseContent = computed(() => {
   return !!content && Object.keys(content).length > 0
 })
 const hasStoryContent = computed(() => !!storyStore.story.content?.trim())
+const hasTestContent = computed(() => {
+  const content = testStore.test.content
+  if (!content) return false
+  return typeof content === 'string' ? !!content.trim() : Object.keys(content).length > 0
+})
 const hasAvatar = computed(() => !!imageStore.faceImages[0]?.url)
-const canSave = computed(() => hasCaseContent.value || hasStoryContent.value || hasAvatar.value)
+const canSave = computed(() => hasCaseContent.value || hasStoryContent.value || hasTestContent.value || hasAvatar.value)
 const isReading = ref(false)
 const isSaving = ref(false)
 const isReadOpen = ref(false)
@@ -262,19 +271,24 @@ function handleConfirmRead(close: () => void) {
   }
   const caseContent = row.data?.case?.content
   const storyContent = row.data?.story?.content
+  const testContent = row.data?.test?.content
   const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
   const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
+  const hasTest =
+    !!testContent &&
+    (typeof testContent === 'string' ? testContent.trim().length > 0 : Object.keys(testContent).length > 0)
   // 头像只存 1/0 标记；Data API 可能把 jsonb 里的数字转成字符串，统一按数字比较
   const hasSavedAvatar = Number(row.data?.image?.avatar) === 1
-  if (!hasCase && !hasStory && !hasSavedAvatar) {
+  if (!hasCase && !hasStory && !hasTest && !hasSavedAvatar) {
     toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
     return
   }
-  caseStore.case.content = hasCase ? (caseContent as CaseContent) : null
+  caseStore.case.content = hasCase ? orderCaseContent(caseContent) : null
   storyStore.story.content = hasStory ? (storyContent as string) : null
+  testStore.test.content = hasTest ? testContent : null
   // 先释放当前内存里的 blob: URL，再写入历史头像链接
   imageStore.faceOriginalUrls.forEach(revokeObjectUrl)
-  imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/records/${row.id}/avatar.png`] : []
+  imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/records/${row.id}/avatar.jpg`] : []
   record.setId(row.id)
   close()
   toast.add({ title: t('flow.readSuccess', { id: row.id }), color: 'success', icon: 'i-lucide-circle-check' })
@@ -290,15 +304,16 @@ async function handleSave() {
   const avatarUrl = imageStore.faceImages[0]?.url ?? null
   const content = caseStore.case.content ?? {}
   const storyContent = storyStore.story.content
+  const testContent = testStore.test.content ?? null
   isSaving.value = true
   try {
     // 头像二进制统一转成纯 base64 走 JSON：multipart 的部分运行时会按 UTF-8 文本解析文件字节，
-    // 把 0x89 等非法字节替换成 U+FFFD，存进 Blob 后图片就永久损坏了。
+    // 把 0xFF 等非法字节替换成 U+FFFD，存进 Blob 后图片就永久损坏了。
     let avatarBase64: string | null = null
     if (avatarUrl) {
       const res = await fetch(avatarUrl)
       if (!res.ok) throw new Error('头像读取失败，请重新生成')
-      avatarBase64 = await blobToPngBase64(await res.blob())
+      avatarBase64 = await blobToJpegBase64(await res.blob())
     }
     const response = await $fetch<{ id: number }>('/api/records', {
       method: 'POST',
@@ -306,6 +321,7 @@ async function handleSave() {
         id: record.id,
         case: content,
         story: storyContent ?? null,
+        test: testContent,
         avatar: avatarBase64,
       },
     })

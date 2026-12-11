@@ -1,4 +1,5 @@
 import type { NarrativeFlags, NarrativeSheetData } from '~/types/narrative'
+import { caseContentEntries } from '~/types/case'
 
 // 叙事单页的纯视图数据层：汇聚各业务 store 的数据，产出与视觉无关的 props。
 // 模板切换只改变 #nm-sheet 上的一个属性，不进入这里的任何 computed 依赖链。
@@ -91,7 +92,7 @@ export function useNarrativeViewModel() {
   const caseEntries = computed<[string, string][]>(() => {
     const content = caseStore.case.content
     if (!content || typeof content === 'string') return []
-    return Object.entries(content).filter(([, value]) => value !== undefined && value !== null && value !== '') as [
+    return caseContentEntries(content).filter(([, value]) => value !== undefined && value !== null && value !== '') as [
       string,
       string,
     ][]

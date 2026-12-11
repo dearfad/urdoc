@@ -23,6 +23,6 @@ export default defineEventHandler(async (event) => {
     })
   }
   // provider 统一返回 base64 图片字节，由前端转成 Blob URL；
-  // 服务端不再生成阶段转存 Blob，头像只在点击保存时写入 records/<id>/avatar.png
+  // 服务端不再生成阶段转存 Blob，头像只在点击保存时写入 records/<id>/avatar.jpg
   return handler(body)
 })

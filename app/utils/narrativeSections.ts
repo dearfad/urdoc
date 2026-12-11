@@ -1,10 +1,11 @@
 import type { NarrativeSectionKey } from '~/types/narrative'
+import { CASE_HEADER_FIELDS } from '~/types/case'
 
 // 疾病设定在 stateStore.case.custom / stateStore.story.custom 中使用的前缀标记
 export const NARRATIVE_DISEASE_TAG = '疾病：'
 
 // 病例卡片头部字段：置于头像左侧，各自成行
-export const NARRATIVE_CASE_HEADER_KEYS = ['姓名', '性别', '年龄', '主诉']
+export const NARRATIVE_CASE_HEADER_KEYS = CASE_HEADER_FIELDS
 
 // 单页区块展示元数据：模板切换不改变这份清单
 export interface NarrativeBlockMeta {

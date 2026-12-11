@@ -1,4 +1,4 @@
-import { getAvatarStore } from '../../utils/avatar-blob'
+import { getAvatarStore, recordAvatarKey } from '../../utils/avatar-blob'
 import { createPgClient, parseJsonb } from '../../utils/pg'
 
 // 回收不再被记录引用的头像对象。data.image.avatar 只存 1/0，
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const referenced = new Set<string>()
   for (const row of (rows ?? []) as { id: number | string; data?: unknown }[]) {
     const data = parseJsonb<{ image?: { avatar?: unknown } }>(row.data)
-    if (Number(data?.image?.avatar) === 1) referenced.add(`${Number(row.id)}/avatar.png`)
+    if (Number(data?.image?.avatar) === 1) referenced.add(recordAvatarKey(row.id))
   }
 
   const store = getAvatarStore()

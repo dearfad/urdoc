@@ -203,7 +203,21 @@ export function getStepSignatures(): Record<RecordStepKey, string> {
   const result = {} as Record<RecordStepKey, string>
   for (const key of DEFAULT_ORDER) {
     const sections = readStepSections(key, Number.POSITIVE_INFINITY)
-    result[key] = fingerprint(sections.map((s) => `${s.title}\n${s.content}`).join('\n\n'))
+    const text = sections.map((s) => `${s.title}\n${s.content}`).join('\n\n')
+    if (key === 'image') {
+      // 图像正文只统计张数，重新生成同张数图片时签名不变，会让「上游已更新」标记无法清除。
+      // 附一份图片链接指纹，使每次重新生成都刷新快照；仅用于签名，不写回提示词上下文。
+      const imageStore = useImageStore()
+      const urls = [
+        ...imageStore.faceOriginalUrls,
+        ...imageStore.generateOriginalUrls,
+        ...imageStore.illustrationOriginalUrls,
+      ]
+      const urlFingerprint = urls.length ? fingerprint(urls.join('|')) : ''
+      result[key] = urlFingerprint ? `${fingerprint(text)}|${urlFingerprint}` : fingerprint(text)
+      continue
+    }
+    result[key] = fingerprint(text)
   }
   return result
 }

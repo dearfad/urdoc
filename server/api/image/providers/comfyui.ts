@@ -348,7 +348,7 @@ async function resolveInputImage(base: string, image?: string): Promise<InputIma
     }
     return checkedInputImage({
       buffer: Buffer.from(bytes),
-      filename: key.split('/').pop() || 'urdoc-avatar.png',
+      filename: key.split('/').pop() || 'urdoc-avatar.jpg',
       mediaType: contentTypeFromKey(key),
     })
   }

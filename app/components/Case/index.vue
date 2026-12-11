@@ -225,6 +225,8 @@
 </template>
 
 <script setup lang="ts">
+import { CASE_HEADER_FIELDS, caseContentEntries } from '~/types/case'
+
 const props = defineProps({
   settingsVisible: { type: Boolean, default: true },
   showFooter: { type: Boolean, default: undefined },
@@ -274,7 +276,7 @@ const isFixing = computed(() => {
 const filteredContent = computed(() => {
   const content = caseStore.case.content
   if (!content) return null
-  let entries = Object.entries(content)
+  let entries = caseContentEntries(content)
   if (props.contentInclude?.length) {
     const set = new Set(props.contentInclude)
     entries = entries.filter(([k]) => set.has(k))
@@ -297,7 +299,7 @@ const textContent = computed(() => {
   const content = filteredContent.value
   if (!content) return ''
 
-  const firstFields = ['姓名', '性别', '年龄', '主诉']
+  const firstFields = CASE_HEADER_FIELDS
   const firstParts = firstFields
     .filter(k => content[k])
     .map(k => content[k])
@@ -307,7 +309,7 @@ const textContent = computed(() => {
   const removeLabel = new Set(['现病史', '既往史'])
   const excludeFields = new Set(['专科查体'])
 
-  const remaining = Object.entries(content)
+  const remaining = caseContentEntries(content)
     .filter(([k]) => !firstFields.includes(k))
     .filter(([k]) => !excludeFields.has(k))
     .filter(([, v]) => v && v !== '无')

@@ -179,6 +179,7 @@
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
 import { DURATION_OPTIONS, getDurationByContent } from '~/stores/video'
+import { caseContentEntries } from '~/types/case'
 
 definePageMeta({
   title: '影像渲染',
@@ -212,7 +213,7 @@ const caseContentStr = computed(() => {
   const content = caseStore.case.content
   if (!content) return ''
   if (typeof content === 'string') return content
-  return Object.entries(content)
+  return caseContentEntries(content)
     .map(([k, v]) => `${k}：${v}`)
     .join(' | ')
 })
