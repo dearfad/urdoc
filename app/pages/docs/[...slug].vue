@@ -26,8 +26,8 @@
         <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin" />
       </div>
       <div v-else class="px-4 py-8 sm:px-6 lg:px-8 2xl:px-12">
-        <div class="mx-auto w-full max-w-[160rem]">
-          <Markdown :value="content" />
+        <div class="mx-auto w-full max-w-[160rem] docs-prose">
+          <Markdown :value="content" :plugins="markdownPlugins" :components="markdownComponents" />
         </div>
       </div>
     </template>
@@ -36,7 +36,15 @@
 
 <script setup lang="ts">
 import type { BreadcrumbItem } from '@nuxt/ui'
+import footnotes from '@comark/vue/plugins/footnotes'
+import DocsReferenceItem from '~/components/Docs/ReferenceItem.vue'
+import DocsSentenceTag from '~/components/Docs/SentenceTag.vue'
+import { docReferences } from '~/utils/doc-references'
 import { getDocTitle, getDocContent } from '~/utils/docs'
+
+// 文档正文使用脚注式参考文献：[^n] 生成上标引用，文末汇总为可展开摘要、带原文外链的列表
+const markdownPlugins = [footnotes({ label: '参考文献', hr: false }), docReferences()]
+const markdownComponents = { 'doc-reference': DocsReferenceItem, st: DocsSentenceTag }
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -60,3 +68,15 @@ const { data: content, error, pending: loading } = useAsyncData(
   { watch: [slug] },
 )
 </script>
+
+<style scoped>
+/* 任务清单已有复选框，去掉 prose 默认的项目符号，避免重复标记 */
+.docs-prose :deep(ul.contains-task-list) {
+  list-style: none;
+  padding-left: 0;
+}
+
+.docs-prose :deep(li.task-list-item) {
+  padding-left: 0;
+}
+</style>
