@@ -71,15 +71,29 @@
                   <p class="text-xs text-muted">{{ t('admin.keepalive.description') }}</p>
                 </div>
               </div>
-              <UButton
-                :label="t('admin.keepalive.refresh')"
-                icon="i-lucide-refresh-cw"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                :loading="keepalivePending"
-                @click="refreshKeepalive"
-              />
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                <UButton
+                  :label="t('admin.keepalive.refresh')"
+                  icon="i-lucide-refresh-cw"
+                  color="neutral"
+                  variant="ghost"
+                  size="sm"
+                  class="min-h-11"
+                  :loading="keepalivePending"
+                  @click="refreshKeepalive"
+                />
+                <UButton
+                  :label="t('admin.keepalive.pingNow')"
+                  icon="i-lucide-database-zap"
+                  color="primary"
+                  variant="soft"
+                  size="sm"
+                  class="min-h-11"
+                  :loading="keepalivePinging"
+                  :disabled="keepalivePinging"
+                  @click="handleKeepalivePing"
+                />
+              </div>
             </div>
           </template>
 
@@ -289,7 +303,7 @@
 
 <script lang="ts" setup>
 import type { BreadcrumbItem } from '@nuxt/ui'
-import type { DbKeepaliveStatus } from '~/types/admin'
+import type { DbKeepalivePingResult, DbKeepaliveStatus } from '~/types/admin'
 import type { ServiceStatus } from '~/types/github'
 
 definePageMeta({
@@ -307,10 +321,10 @@ const items = computed<BreadcrumbItem[]>(() => [
 
 const entries = computed(() => [
   {
-    label: t('admin.users.title'),
-    description: t('admin.users.description'),
+    label: t('admin.students.title'),
+    description: t('admin.students.description'),
     icon: 'i-lucide-users',
-    to: localePath('/admin/users'),
+    to: localePath('/admin/students'),
   },
 ])
 
@@ -329,10 +343,15 @@ const {
 })
 
 const now = ref(Date.now())
-const keepaliveTimer = setInterval(() => {
-  now.value = Date.now()
-}, 60_000)
-onUnmounted(() => clearInterval(keepaliveTimer))
+let keepaliveTimer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  keepaliveTimer = setInterval(() => {
+    now.value = Date.now()
+  }, 60_000)
+})
+onUnmounted(() => {
+  if (keepaliveTimer) clearInterval(keepaliveTimer)
+})
 
 const isKeepaliveStale = computed(() => {
   const pingedAt = keepalive.value?.pingedAt
@@ -343,6 +362,30 @@ const isKeepaliveStale = computed(() => {
 
 function formatKeepaliveTime(value: string | null): string {
   return value ? formatDateTime(value, locale.value) : '--'
+}
+
+const keepalivePinging = ref(false)
+
+async function handleKeepalivePing() {
+  keepalivePinging.value = true
+  try {
+    const res = await $fetch<DbKeepalivePingResult>('/api/admin/db-keepalive', { method: 'POST' })
+    now.value = Date.now()
+    await refreshKeepalive()
+    toast.add({
+      title: t('admin.keepalive.pingSuccess', { time: formatKeepaliveTime(res.pingedAt) }),
+      color: 'success',
+      icon: 'i-lucide-database-zap',
+    })
+  } catch {
+    toast.add({
+      title: t('admin.keepalive.pingFailed'),
+      color: 'error',
+      icon: 'i-lucide-alert-circle',
+    })
+  } finally {
+    keepalivePinging.value = false
+  }
 }
 
 const recordsCount = ref(0)

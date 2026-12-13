@@ -42,13 +42,19 @@ export function formatDateTime(date: string, locale: string): string {
 export function useGithubOverview() {
   const query = ref<Record<string, string>>({})
 
-  // 仅在客户端异步拉取，首屏由骨架屏占位，不阻塞页面渲染
-  const { data, pending, error } = useFetch<GithubOverview>('/api/github/overview', {
+  // 仅在客户端异步拉取，首屏由骨架屏占位，不阻塞页面渲染。
+  // immediate: false + onMounted 触发：让 SSR 与 hydration 首帧的 pending/data 一致，
+  // 避免按钮图标、disabled 属性与骨架屏出现水合（hydration）不一致警告。
+  const { data, pending, error, execute } = useFetch<GithubOverview>('/api/github/overview', {
     key: 'github-overview',
     query,
     server: false,
-    lazy: true,
+    immediate: false,
     default: () => null,
+  })
+
+  onMounted(() => {
+    void execute()
   })
 
   let sequence = 0

@@ -288,6 +288,9 @@
     },
     "updatePlan": {
       "title": "更新计划",
+      "overallProgress": "整体完成度",
+      "expandDetails": "展开详细计划",
+      "collapseDetails": "收起详细计划",
       "subtitle": "研究项目、CSTAR 各部件、多模态工具与文档的实现及审核状态总览",
       "lifecycle": "内容生命周期",
       "phases": {
@@ -300,7 +303,8 @@
         "notImplemented": "尚未实现",
         "review": "待审核",
         "online": "已上线",
-        "building": "建设中"
+        "building": "建设中",
+        "modifying": "修改中"
       },
       "sections": {
         "projects": "研究项目",
@@ -317,7 +321,13 @@
       "cstar": {
         "case": {
           "name": "生成病例",
-          "done": ["结构化病例生成", "流式输出与思考过程", "校验 / 自动更正 / 手工编辑", "截屏与 PDF 导出", "教材六级联动"],
+          "done": [
+            "结构化病例生成",
+            "流式输出与思考过程",
+            "校验 / 自动更正 / 手工编辑",
+            "截屏与 PDF 导出",
+            "教材六级联动"
+          ],
           "todo": ["教师人工审核与冻结", "病种 / 难度 / 冲突点参数注入", "审核留痕 audit_log"]
         },
         "story": {
@@ -344,7 +354,12 @@
       "multimodal": {
         "image": {
           "name": "图像创作",
-          "done": ["患者头像 / 故事插图 / 自定义生成", "多模型与本地 ComfyUI 工作流", "流式中间产物与提示词复制", "头像历史持久化"],
+          "done": [
+            "患者头像 / 故事插图 / 自定义生成",
+            "多模型与本地 ComfyUI 工作流",
+            "流式中间产物与提示词复制",
+            "头像历史持久化"
+          ],
           "todo": ["单图下载导出", "插图 / 自定义历史持久化", "独立上传图片编辑入口"]
         },
         "video": {
@@ -568,15 +583,53 @@
       "users": "用户与数据",
       "records": "记录与存储"
     },
-    "users": {
+    "students": {
       "title": "学生账户",
-      "description": "查看已注册的学生账户列表",
+      "description": "查看并管理已注册的学生账户",
       "count": "共 {count} 名学生",
       "empty": "暂无学生账户",
       "id": "编号",
       "name": "姓名",
       "studentNumber": "学号",
-      "loadFailed": "加载学生列表失败"
+      "data": "数据",
+      "dataHint": "填写合法 JSON 对象，键和字符串值都使用双引号",
+      "dataPlaceholder": "输入 JSON 对象",
+      "actions": "操作",
+      "add": "新增学生",
+      "export": "导出",
+      "exportCsv": "CSV 表格",
+      "exportCsvHint": "适合 Excel 打开",
+      "exportJson": "JSON 文件",
+      "exportJsonHint": "保留完整 JSON 数据",
+      "exportSql": "SQL 语句",
+      "exportSqlHint": "可回填 PostgreSQL",
+      "exportSuccess": "已导出 {format}",
+      "exportFailed": "导出失败",
+      "edit": "编辑学生",
+      "delete": "删除学生",
+      "createTitle": "新增学生",
+      "createDescription": "填写姓名与学号后创建学生账户。",
+      "editTitle": "编辑学生",
+      "editDescription": "修改学生姓名或学号，学号需保持唯一。",
+      "save": "保存",
+      "namePlaceholder": "请输入姓名",
+      "studentNumberPlaceholder": "请输入学号",
+      "deleteTitle": "确认删除学生",
+      "deleteDescription": "确定要删除学生「{name}」吗？此操作不可撤销。",
+      "deleteConfirm": "确认删除",
+      "createSuccess": "已新增学生「{name}」",
+      "updateSuccess": "已更新学生「{name}」",
+      "deleteSuccess": "已删除学生「{name}」",
+      "saveFailed": "保存学生失败",
+      "deleteFailed": "删除学生失败",
+      "loadFailed": "加载学生列表失败",
+      "backToList": "返回列表",
+      "unsavedConfirm": "有未保存的修改，确定要离开吗？",
+      "notFound": "学生不存在或编号无效",
+      "basicSection": "基本信息",
+      "dataSection": "扩展数据（JSON）",
+      "formatJson": "格式化 JSON",
+      "invalidJson": "JSON 格式不正确，请检查后重试"
     },
     "records": {
       "title": "保存记录",
@@ -591,7 +644,54 @@
       "avatar": "头像",
       "yes": "有",
       "no": "无",
-      "loadFailed": "加载记录失败"
+      "data": "记录数据",
+      "dataHint": "填写合法 JSON 对象，可编辑病例、故事、试题内容与头像标记",
+      "actions": "操作",
+      "add": "新增记录",
+      "export": "导出",
+      "exportCsv": "CSV 表格",
+      "exportCsvHint": "适合 Excel 打开",
+      "exportJson": "JSON 文件",
+      "exportJsonHint": "保留完整 JSON 数据",
+      "exportSql": "SQL 语句",
+      "exportSqlHint": "可回填 PostgreSQL",
+      "exportSuccess": "已导出 {format}",
+      "exportFailed": "导出失败",
+      "edit": "编辑记录",
+      "delete": "删除记录",
+      "createTitle": "新增记录",
+      "createDescription": "编辑 JSON 数据后创建记录。",
+      "editTitle": "编辑记录",
+      "editDescription": "修改记录的 JSON 数据；头像标记仅表示头像图片是否存在。",
+      "save": "保存",
+      "deleteTitle": "确认删除记录",
+      "deleteDescription": "确定要删除记录「#{id}」吗？关联头像将一并删除，此操作不可撤销。",
+      "deleteConfirm": "确认删除",
+      "createSuccess": "已新增记录 #{id}",
+      "updateSuccess": "已更新记录 #{id}",
+      "deleteSuccess": "已删除记录 #{id}",
+      "saveFailed": "保存记录失败",
+      "deleteFailed": "删除记录失败",
+      "loadFailed": "加载记录失败",
+      "backToList": "返回列表",
+      "unsavedConfirm": "有未保存的修改，确定要离开吗？",
+      "notFound": "记录不存在或编号无效",
+      "caseSection": "病例内容",
+      "caseSectionHint": "以 JSON 对象填写病例资料，留空对象表示暂无内容",
+      "storySection": "患者故事",
+      "storySectionHint": "以纯文本填写故事正文，留空表示暂无内容",
+      "storyPlaceholder": "输入患者故事内容",
+      "testSection": "试题内容",
+      "testSectionHint": "以 JSON 填写试题，留空表示暂无内容",
+      "imageSection": "头像标记",
+      "imageSectionHint": "仅标记头像图片是否存在，图片本体由存储服务管理",
+      "avatarFlag": "存在头像图片",
+      "avatarFlagHint": "开启表示记录对应头像图片存在",
+      "jsonSource": "完整 JSON 源码",
+      "jsonSourceHint": "展开后可直接编辑整条记录数据，适合结构与高级字段",
+      "jsonSourceSyncHint": "编辑源码后点击「应用源码」回填到上方分区，再保存",
+      "applySource": "应用源码",
+      "invalidJson": "JSON 格式不正确，请检查后重试"
     },
     "cleanup": {
       "title": "头像清理",
@@ -620,6 +720,9 @@
       "staleWarning": "数据库已超过 1 天未访问，可能已被暂停！",
       "loadFailed": "加载数据库保活状态失败",
       "refresh": "刷新状态",
+      "pingNow": "立即保活",
+      "pingSuccess": "已更新数据库保活时间：{time}",
+      "pingFailed": "数据库保活失败，请稍后重试",
       "checkedAt": "检查时间",
       "loading": "正在加载保活状态"
     }

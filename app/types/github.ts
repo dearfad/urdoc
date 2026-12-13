@@ -8,13 +8,6 @@ export interface CommitAuthor {
   avatarUrl: string | null
 }
 
-// 单次提交的代码变更统计
-export interface CommitStats {
-  files: number
-  additions: number
-  deletions: number
-}
-
 // 分支最新提交概览，error 存在时表示该分支数据获取失败，其余字段为空值
 export interface BranchSummary {
   branch: BranchName
@@ -22,7 +15,6 @@ export interface BranchSummary {
   message: string
   date: string
   author: CommitAuthor | null
-  stats: CommitStats | null
   htmlUrl: string
   siteUrl: string
   error?: string
@@ -51,7 +43,7 @@ export interface GithubOverview {
   compare: BranchCompare | null
   timeline: TimelineCommit[]
   contributors: CommitAuthor[]
-  // 局部失败的区块标记，例如 'detail:main'、'list:develop'、'compare'
+  // 局部失败的区块标记，例如 'list:main'、'list:develop'、'compare'
   warnings: string[]
   fetchedAt: string
 }

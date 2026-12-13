@@ -33,8 +33,6 @@ interface GithubCommit {
     committer?: { date?: string }
   }
   author?: GithubUser | null
-  stats?: { additions?: number; deletions?: number; total?: number }
-  files?: unknown[]
 }
 
 interface GithubCompare {
@@ -79,20 +77,12 @@ function toAuthor(commit: GithubCommit): CommitAuthor | null {
 }
 
 function toBranchSummary(branch: BranchName, commit: GithubCommit): BranchSummary {
-  const hasStats = Boolean(commit.stats || commit.files?.length)
   return {
     branch,
     sha: commit.sha ?? '',
     message: firstLine(commit.commit?.message),
     date: commitDate(commit),
     author: toAuthor(commit),
-    stats: hasStats
-      ? {
-          files: commit.files?.length ?? commit.stats?.total ?? 0,
-          additions: commit.stats?.additions ?? 0,
-          deletions: commit.stats?.deletions ?? 0,
-        }
-      : null,
     htmlUrl: commit.html_url ?? `${REPO_URL}/commits/${branch}`,
     siteUrl: SITE_URLS[branch],
   }
@@ -105,7 +95,6 @@ function emptyBranch(branch: BranchName): BranchSummary {
     message: '',
     date: '',
     author: null,
-    stats: null,
     htmlUrl: `${REPO_URL}/commits/${branch}`,
     siteUrl: SITE_URLS[branch],
     error: 'unavailable',
@@ -160,9 +149,8 @@ export default defineCachedEventHandler(
   async () => {
     const token = String(useRuntimeConfig().githubApiToken ?? '').trim()
 
-    // 五个请求完全并行，任一路失败只标记该区块，其余数据照常返回
-    const [details, lists, comparison] = await Promise.all([
-      Promise.allSettled(BRANCHES.map((branch) => githubRequest<GithubCommit>(`commits/${branch}`, token))),
+    // 卡片与时间线共用轻量列表接口：单提交详情会返回完整 patch，大提交可达 MB 级并触发超时
+    const [lists, comparison] = await Promise.all([
       Promise.allSettled(
         BRANCHES.map((branch) =>
           githubRequest<GithubCommit[]>(`commits?sha=${branch}&per_page=${PER_BRANCH_LIMIT}`, token),
@@ -175,14 +163,12 @@ export default defineCachedEventHandler(
 
     const warnings: string[] = []
     const branches = BRANCHES.map((branch, index) => {
-      const result = details[index]
-      if (result && result.status === 'fulfilled') return toBranchSummary(branch, result.value)
-      warnings.push(`detail:${branch}`)
+      const result = lists[index]
+      if (result && result.status === 'fulfilled' && result.value.length) {
+        return toBranchSummary(branch, result.value[0])
+      }
+      warnings.push(`list:${branch}`)
       return emptyBranch(branch)
-    })
-
-    BRANCHES.forEach((branch, index) => {
-      if (lists[index]?.status !== 'fulfilled') warnings.push(`list:${branch}`)
     })
 
     let compare: BranchCompare | null = null

@@ -166,20 +166,6 @@
                 </div>
               </div>
 
-              <div v-if="item.stats" class="mt-auto grid grid-cols-3 gap-2 pt-4">
-                <div class="border-default bg-elevated/40 rounded-lg border px-2 py-2.5 text-center">
-                  <p class="text-highlighted font-mono text-sm font-semibold">{{ item.stats.files }}</p>
-                  <p class="text-muted mt-0.5 text-[11px]">{{ t('dashboard.branch.files') }}</p>
-                </div>
-                <div class="border-default bg-elevated/40 rounded-lg border px-2 py-2.5 text-center">
-                  <p class="text-success font-mono text-sm font-semibold">+{{ item.stats.additions }}</p>
-                  <p class="text-muted mt-0.5 text-[11px]">{{ t('dashboard.branch.additions') }}</p>
-                </div>
-                <div class="border-default bg-elevated/40 rounded-lg border px-2 py-2.5 text-center">
-                  <p class="text-error font-mono text-sm font-semibold">-{{ item.stats.deletions }}</p>
-                  <p class="text-muted mt-0.5 text-[11px]">{{ t('dashboard.branch.deletions') }}</p>
-                </div>
-              </div>
             </template>
 
             <div v-else class="text-muted mt-6 flex items-center gap-2 rounded-lg border border-dashed border-default px-3 py-6 text-sm">

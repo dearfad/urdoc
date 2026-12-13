@@ -288,6 +288,9 @@
     },
     "updatePlan": {
       "title": "Update Plan",
+      "overallProgress": "Overall progress",
+      "expandDetails": "View details",
+      "collapseDetails": "Hide details",
       "subtitle": "Implementation and review status of research projects, CSTAR components, multimodal tools and docs",
       "lifecycle": "Content lifecycle",
       "phases": {
@@ -300,7 +303,8 @@
         "notImplemented": "Not yet implemented",
         "review": "In review",
         "online": "Available",
-        "building": "In progress"
+        "building": "In progress",
+        "modifying": "Being revised"
       },
       "sections": {
         "projects": "Research projects",
@@ -317,23 +321,57 @@
       "cstar": {
         "case": {
           "name": "Generate Case",
-          "done": ["Structured case generation", "Streaming output with reasoning", "Verify / auto-fix / manual edit", "Capture and PDF export", "Six-level textbook selection"],
+          "done": [
+            "Structured case generation",
+            "Streaming output with reasoning",
+            "Verify / auto-fix / manual edit",
+            "Capture and PDF export",
+            "Six-level textbook selection"
+          ],
           "todo": ["Teacher review and freeze", "Disease / difficulty / conflict parameters", "Audit trail (audit_log)"]
         },
         "story": {
           "name": "Write Story",
-          "done": ["Story generation, verify and fix", "Three derived notes: dialogue / discussion / comment", "Edit, capture and read-aloud"],
-          "todo": ["Verify / fix for derived notes", "Enforce upstream dependency lock", "Human peer discussion persistence"]
+          "done": [
+            "Story generation, verify and fix",
+            "Three derived notes: dialogue / discussion / comment",
+            "Edit, capture and read-aloud"
+          ],
+          "todo": [
+            "Verify / fix for derived notes",
+            "Enforce upstream dependency lock",
+            "Human peer discussion persistence"
+          ]
         },
         "test": {
           "name": "Test Theory",
-          "done": ["Question generation", "Answering with auto grading", "Correct-answer comparison", "Streaming parse and read-aloud"],
-          "todo": ["Multiple-choice / short-answer / dialogue sub-items", "Per-item answers and timing capture", "Verify / fix / edit", "Response data persistence"]
+          "done": [
+            "Question generation",
+            "Answering with auto grading",
+            "Correct-answer comparison",
+            "Streaming parse and read-aloud"
+          ],
+          "todo": [
+            "Multiple-choice / short-answer / dialogue sub-items",
+            "Per-item answers and timing capture",
+            "Verify / fix / edit",
+            "Response data persistence"
+          ]
         },
         "act": {
           "name": "Interactive Practice",
-          "done": ["Doctor-patient consultation", "Stop / regenerate", "Auto-generate quiz on consultation end", "Grading and re-quiz"],
-          "todo": ["Reasoning visualization", "Global generating state in flow", "Verify / fix / edit", "Consultation and quiz persistence"]
+          "done": [
+            "Doctor-patient consultation",
+            "Stop / regenerate",
+            "Auto-generate quiz on consultation end",
+            "Grading and re-quiz"
+          ],
+          "todo": [
+            "Reasoning visualization",
+            "Global generating state in flow",
+            "Verify / fix / edit",
+            "Consultation and quiz persistence"
+          ]
         },
         "rate": {
           "name": "Evaluate Ability",
@@ -344,18 +382,41 @@
       "multimodal": {
         "image": {
           "name": "Image Creation",
-          "done": ["Patient avatar / story illustration / custom generation", "Multi-provider and local ComfyUI workflows", "Streaming intermediates and prompt copy", "Avatar history persistence"],
-          "todo": ["Single-image download", "Illustration / custom history persistence", "Standalone image upload and edit"]
+          "done": [
+            "Patient avatar / story illustration / custom generation",
+            "Multi-provider and local ComfyUI workflows",
+            "Streaming intermediates and prompt copy",
+            "Avatar history persistence"
+          ],
+          "todo": [
+            "Single-image download",
+            "Illustration / custom history persistence",
+            "Standalone image upload and edit"
+          ]
         },
         "video": {
           "name": "Video Rendering",
-          "done": ["Image-to-video", "5 duration / frame presets", "Async polling with progress playback", "Local ComfyUI workflow"],
+          "done": [
+            "Image-to-video",
+            "5 duration / frame presets",
+            "Async polling with progress playback",
+            "Local ComfyUI workflow"
+          ],
           "todo": ["Adjustable resolution / frame rate", "Text-to-video entry", "Video download and asset archiving"]
         },
         "audio": {
           "name": "Audio Synthesis",
-          "done": ["Text-to-speech synthesis and playback", "Multi-provider and task polling", "Text source selection and cache"],
-          "todo": ["Integrate local ComfyUI", "Wire up script generation", "Voice / style / format selection", "Audio download and history persistence"]
+          "done": [
+            "Text-to-speech synthesis and playback",
+            "Multi-provider and task polling",
+            "Text source selection and cache"
+          ],
+          "todo": [
+            "Integrate local ComfyUI",
+            "Wire up script generation",
+            "Voice / style / format selection",
+            "Audio download and history persistence"
+          ]
         }
       }
     }
@@ -568,15 +629,53 @@
       "users": "Users & data",
       "records": "Records & storage"
     },
-    "users": {
+    "students": {
       "title": "Student accounts",
-      "description": "Browse registered student accounts",
+      "description": "Browse and manage registered student accounts",
       "count": "{count} students",
       "empty": "No student accounts yet",
       "id": "ID",
       "name": "Name",
       "studentNumber": "Student number",
-      "loadFailed": "Failed to load students"
+      "data": "Data",
+      "dataHint": "Enter a valid JSON object; wrap keys and string values in double quotes",
+      "dataPlaceholder": "Enter a JSON object",
+      "actions": "Actions",
+      "add": "Add student",
+      "export": "Export",
+      "exportCsv": "CSV spreadsheet",
+      "exportCsvHint": "Opens in Excel",
+      "exportJson": "JSON file",
+      "exportJsonHint": "Keeps full JSON data",
+      "exportSql": "SQL statements",
+      "exportSqlHint": "Imports into PostgreSQL",
+      "exportSuccess": "Exported {format}",
+      "exportFailed": "Failed to export",
+      "edit": "Edit student",
+      "delete": "Delete student",
+      "createTitle": "Add student",
+      "createDescription": "Enter a name and student number to create an account.",
+      "editTitle": "Edit student",
+      "editDescription": "Update the name or student number. The student number must stay unique.",
+      "save": "Save",
+      "namePlaceholder": "Enter name",
+      "studentNumberPlaceholder": "Enter student number",
+      "deleteTitle": "Delete student",
+      "deleteDescription": "Delete student \"{name}\"? This action cannot be undone.",
+      "deleteConfirm": "Delete",
+      "createSuccess": "Added student \"{name}\"",
+      "updateSuccess": "Updated student \"{name}\"",
+      "deleteSuccess": "Deleted student \"{name}\"",
+      "saveFailed": "Failed to save student",
+      "deleteFailed": "Failed to delete student",
+      "loadFailed": "Failed to load students",
+      "backToList": "Back to list",
+      "unsavedConfirm": "You have unsaved changes. Leave this page anyway?",
+      "notFound": "Student not found or invalid ID",
+      "basicSection": "Basic information",
+      "dataSection": "Extended data (JSON)",
+      "formatJson": "Format JSON",
+      "invalidJson": "Invalid JSON, please check and try again"
     },
     "records": {
       "title": "Saved records",
@@ -591,7 +690,54 @@
       "avatar": "Avatar",
       "yes": "Yes",
       "no": "No",
-      "loadFailed": "Failed to load records"
+      "data": "Record data",
+      "dataHint": "Enter a valid JSON object; edit case, story, test content and the avatar flag",
+      "actions": "Actions",
+      "add": "Add record",
+      "export": "Export",
+      "exportCsv": "CSV spreadsheet",
+      "exportCsvHint": "Opens in Excel",
+      "exportJson": "JSON file",
+      "exportJsonHint": "Keeps full JSON data",
+      "exportSql": "SQL statements",
+      "exportSqlHint": "Imports into PostgreSQL",
+      "exportSuccess": "Exported {format}",
+      "exportFailed": "Failed to export",
+      "edit": "Edit record",
+      "delete": "Delete record",
+      "createTitle": "Add record",
+      "createDescription": "Edit the JSON data to create a record.",
+      "editTitle": "Edit record",
+      "editDescription": "Update the JSON data. The avatar flag only indicates whether an avatar image exists.",
+      "save": "Save",
+      "deleteTitle": "Delete record",
+      "deleteDescription": "Delete record #{id}? Its avatar will be removed as well. This action cannot be undone.",
+      "deleteConfirm": "Delete",
+      "createSuccess": "Added record #{id}",
+      "updateSuccess": "Updated record #{id}",
+      "deleteSuccess": "Deleted record #{id}",
+      "saveFailed": "Failed to save record",
+      "deleteFailed": "Failed to delete record",
+      "loadFailed": "Failed to load records",
+      "backToList": "Back to list",
+      "unsavedConfirm": "You have unsaved changes. Leave this page anyway?",
+      "notFound": "Record not found or invalid ID",
+      "caseSection": "Case content",
+      "caseSectionHint": "Enter case data as a JSON object; an empty object means no content",
+      "storySection": "Patient story",
+      "storySectionHint": "Enter the story as plain text; leave empty for no content",
+      "storyPlaceholder": "Enter the patient story",
+      "testSection": "Test content",
+      "testSectionHint": "Enter test data as JSON; leave empty for no content",
+      "imageSection": "Avatar flag",
+      "imageSectionHint": "Only marks whether an avatar image exists; the image itself is managed in storage",
+      "avatarFlag": "Avatar image exists",
+      "avatarFlagHint": "Enabled means the record has an associated avatar image",
+      "jsonSource": "Full JSON source",
+      "jsonSourceHint": "Expand to edit the entire record directly, useful for advanced fields",
+      "jsonSourceSyncHint": "After editing the source, click \"Apply source\" to fill the sections above, then save",
+      "applySource": "Apply source",
+      "invalidJson": "Invalid JSON, please check and try again"
     },
     "cleanup": {
       "title": "Avatar cleanup",
@@ -620,6 +766,9 @@
       "staleWarning": "Database has not been accessed for over 1 day and may be suspended!",
       "loadFailed": "Failed to load database keepalive status",
       "refresh": "Refresh",
+      "pingNow": "Ping now",
+      "pingSuccess": "Database keepalive updated at {time}",
+      "pingFailed": "Could not ping the database. Please try again later.",
       "checkedAt": "Checked at",
       "loading": "Loading keepalive status"
     }

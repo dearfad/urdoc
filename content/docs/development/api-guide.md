@@ -165,9 +165,9 @@ GET /api/github/overview?refresh=1   // 手动刷新，绕过常规缓存
 返回: GithubOverview（契约见 app/types/github.ts）
 ```
 
-服务端并行请求 GitHub REST（两个 `commits/{branch}` 详情、两个 `commits?sha=...` 列表、`compare/main...develop`），任意一路失败只把对应区块写入 `warnings`，其余数据照常返回。响应包含：
+服务端并行请求 GitHub REST（两个 `commits?sha=...` 列表、`compare/main...develop`），卡片与时间线共用列表数据，避免单提交详情接口返回完整 patch 导致大提交超时。任意一路失败只把对应区块写入 `warnings`，其余数据照常返回。响应包含：
 
-- `branches`：main / develop 最新提交时间、标题、作者、短 SHA、变更统计与站点地址
+- `branches`：main / develop 最新提交时间、标题、作者、短 SHA 与站点地址
 - `compare`：`aheadBy`（develop 领先）/ `behindBy`（develop 落后）
 - `timeline`：两分支合并去重后按时间倒序的最近 4 条提交
 - `contributors` / `warnings` / `fetchedAt`

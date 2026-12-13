@@ -25,11 +25,13 @@
     "@zumer/snapdom-plugins": "^6.0.1",
     "ai": "^7.1.4",
     "drizzle-orm": "^0.45.4",
+    "json-editor-vue": "^0.19.2",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.4",
     "partial-json": "^0.1.7",
     "pinia": "^4.1.0",
     "pinia-plugin-unstorage": "1.0.0-beta.1",
+    "vanilla-jsoneditor": "^3.13.1",
     "vue-draggable-plus": "^0.6.1",
     "zod": "^4.6.7"
   },

@@ -1,34 +1,22 @@
 import { createPgClient } from '../../utils/pg'
+import {
+  requireAdmin,
+  throwStudentsDbError,
+  toAdminStudent,
+  type StudentRow,
+} from '../../utils/admin-students'
 
 // 管理页学生列表：服务端强制校验管理员身份
 export default defineEventHandler(async (event) => {
-  const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
-  if (user.role !== 'admin') {
-    throw createError({ statusCode: 403, statusMessage: '仅管理员可以查看学生列表' })
-  }
+  await requireAdmin(event)
 
   const { data, error } = await createPgClient()
     .from('students')
-    .select('id, name, student_number')
+    .select('id, name, student_number, data')
     .order('id', { ascending: true })
 
-  if (error) {
-    throw createError({
-      statusCode: 500,
-      statusMessage:
-        error.code === '42P01'
-          ? '学生表 students 不存在，请先在 EdgeOne 控制台执行 003_students_pg.sql'
-          : error.message,
-    })
-  }
+  if (error) throwStudentsDbError(error)
 
-  const students = ((data ?? []) as { id: number | string; name: string; student_number: string }[]).map(
-    (row) => ({
-      id: Number(row.id) || 0,
-      name: row.name,
-      studentNumber: row.student_number,
-    }),
-  )
-
+  const students = ((data ?? []) as StudentRow[]).map(toAdminStudent)
   return { students }
 })

@@ -61,8 +61,8 @@ const { session, loggedIn, clear } = useUserSession()
 
 const userName = computed(() => {
   const user = session.value?.user
-  if (user?.name) return user.name
-  if (user?.role === 'student') return t('user.student')
+  // 学生保留原始姓名；教师 / 管理员用随语言切换的角色名，会话里写入的中文名不再直接展示
+  if (user?.role === 'student') return user.name
   if (user?.role === 'admin') return t('user.admin')
   return t('user.teacher')
 })

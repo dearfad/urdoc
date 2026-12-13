@@ -177,7 +177,7 @@ urdoc/
 | `POST /api/audio` | xiaomi, gitee | 语音合成（TTS） |
 | `POST /api/video` | agnes | 视频生成（创建 + 轮询进度） |
 | `POST /api/github/commit` | - | 查询 main / develop 分支最新提交日期 |
-| `GET /api/github/overview` | - | 聚合双分支提交详情、近期时间线、分支差异与贡献者（90 秒缓存） |
+| `GET /api/github/overview` | - | 基于轻量提交列表聚合双分支概览、近期时间线、分支差异与贡献者（90 秒缓存） |
 | `GET /api/status` | - | 返回服务端各 API Key 是否已配置的布尔状态 |
 
 ## 快速开始

@@ -45,7 +45,7 @@
                   {{ t('user.heroEyebrow') }}
                 </p>
                 <h1 class="text-highlighted text-2xl font-bold tracking-tight sm:text-3xl">
-                  {{ loggedIn ? session.user?.name || t('user.teacher') : t('user.heroTitle') }}
+                  {{ loggedIn ? displayUserName() : t('user.heroTitle') }}
                 </h1>
                 <p class="text-muted mt-2 max-w-xl text-sm leading-relaxed sm:text-base">
                   {{ loggedIn ? t('user.loggedIn') : t('user.heroDescription') }}
@@ -96,7 +96,7 @@
                     </div>
                     <div class="min-w-0">
                       <div class="text-highlighted flex flex-wrap items-center gap-2 text-lg font-semibold">
-                        {{ session.user?.name || t('user.teacher') }}
+                        {{ displayUserName() }}
                         <UBadge :color="roleBadgeColor(session.user?.role)" variant="subtle" size="sm">
                           {{ roleLabel(session.user?.role) }}
                         </UBadge>
@@ -360,6 +360,14 @@ function roleLabel(role?: LoginTab) {
   if (role === 'student') return t('user.student')
   if (role === 'admin') return t('user.admin')
   return t('user.teacher')
+}
+
+// 学生显示原始姓名；教师 / 管理员显示随语言切换的角色名，避免写死会话中的中文名
+function displayUserName() {
+  const user = session.value?.user
+  if (!user) return ''
+  if (user.role === 'student') return user.name
+  return roleLabel(user.role)
 }
 
 function roleBadgeColor(role?: LoginTab) {
