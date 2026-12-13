@@ -1,3 +1,6 @@
+> [!WARNING]
+> 本页面由 AI 自动生成，尚未经过人工审核，内容可能会有改动或删除；审核完成后将移除此提示。
+
 # PostgreSQL
 
 本文记录 EdgeOne Makers 免费版 PostgreSQL 的容量与闲置限制，以及本项目当前的使用状态和容量估算。官方说明见 [数据库管理：管理与限制](https://makers.edgeone.link/document/postgresql-management-and-limitations)。

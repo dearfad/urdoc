@@ -43,7 +43,7 @@
         </span>
         <span
           :title="
-            !isTeacher
+            !canManage
               ? t('flow.saveTeacherOnly')
               : record.id === 0
                 ? t('flow.saveHint')
@@ -56,8 +56,8 @@
             :label="t('flow.save')"
             size="xs"
             variant="ghost"
-            :color="isTeacher ? 'primary' : 'neutral'"
-            :disabled="!isTeacher || !canSave || isGenerating"
+            :color="canManage ? 'primary' : 'neutral'"
+            :disabled="!canManage || !canSave || isGenerating"
             :loading="isSaving"
             @click="handleSave"
           />
@@ -208,7 +208,11 @@ const testStore = useTestStore()
 const imageStore = useImageStore()
 const { session, loggedIn } = useUserSession()
 
-const isTeacher = computed(() => loggedIn.value && session.value?.user?.role === 'teacher')
+// 教师与管理员均拥有保存记录的权限
+const canManage = computed(() => {
+  const role = session.value?.user?.role
+  return loggedIn.value && (role === 'teacher' || role === 'admin')
+})
 const hasCaseContent = computed(() => {
   const content = caseStore.case.content
   return !!content && Object.keys(content).length > 0
@@ -300,7 +304,7 @@ function handleNew() {
 }
 
 async function handleSave() {
-  if (!isTeacher.value || !canSave.value) return
+  if (!canManage.value || !canSave.value) return
   const avatarUrl = imageStore.faceImages[0]?.url ?? null
   const content = caseStore.case.content ?? {}
   const storyContent = storyStore.story.content

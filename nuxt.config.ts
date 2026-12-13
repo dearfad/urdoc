@@ -65,5 +65,6 @@ export default defineNuxtConfig({
     xiaomiApiKey: '',
     makersModelsKey: '',
     teacherPassword: '',
+    adminPassword: '',
   },
 })

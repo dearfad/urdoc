@@ -25,8 +25,10 @@
       <div v-else-if="loading" class="flex items-center justify-center py-20">
         <UIcon name="i-lucide-loader-circle" class="size-8 animate-spin" />
       </div>
-      <div v-else class="mx-auto max-w-3xl px-6 py-8 lg:px-8">
-        <Markdown :value="content" />
+      <div v-else class="px-4 py-8 sm:px-6 lg:px-8 2xl:px-12">
+        <div class="mx-auto w-full max-w-[160rem]">
+          <Markdown :value="content" />
+        </div>
       </div>
     </template>
   </UDashboardPanel>

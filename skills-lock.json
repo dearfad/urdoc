@@ -1,89 +1,96 @@
 {
-  "version": 1,
   "skills": {
     "ai-sdk": {
-      "source": "vercel/ai",
-      "sourceType": "github",
+      "computedHash": "88e70cb131aeb85d784f256022949b7fb51a567845822e25a882f39f30970757",
       "skillPath": "skills/use-ai-sdk/SKILL.md",
-      "computedHash": "c99d2a95b3a5f8fad218f288503f9e724ba0f12bf4e8aaf2c792a9f2bc318ab6"
+      "source": "vercel/ai",
+      "sourceType": "github"
     },
     "edgeone-makers-agents": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "756ec3171328fe790add18ee8e5fd04425c99f09c0a628e97b19e1aa418f8b8d",
       "skillPath": "skills/makers-agents/SKILL.md",
-      "computedHash": "bf85f8ef5115915a1a3f72fa9f5f0ef2f490ff9472f9d8e28b0bbdd7eba3756f"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "edgeone-makers-deploy": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "bd620cbd9bf7652db3eb0c93ddcf32ca99df712dcbf033d7dac2b24d328c5332",
       "skillPath": "skills/makers-deploy/SKILL.md",
-      "computedHash": "4baa6509627627952710ce255c92653cb469530dfb3c3d21c8a497df527b0e21"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "edgeone-makers-edge-functions": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "fbcad9f0f86dec97ff44794d539ce6648aeea21e3db3db167f0174e9279271d5",
       "skillPath": "skills/makers-edge-functions/SKILL.md",
-      "computedHash": "2aed22db6bbef6c067c3469aeea11156175e927eacba3605cf2f8b27b1f882e0"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "edgeone-makers-env-adaption": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "b8311c27b0e45bc6f48f4f6479cc44b6fbacf3f4e87a0cf5d0b2c12b49307dc8",
       "skillPath": "skills/makers-env-adaption/SKILL.md",
-      "computedHash": "ce7c25ac5d77b01bfe02b5d1f3938a5420e77fdae32014e64ffff07b74ef485d"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "edgeone-makers-middleware": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "ea152442d0b4e5da823c18cfd42529511e10c943a409a2c02894344d359e02f0",
       "skillPath": "skills/makers-middleware/SKILL.md",
-      "computedHash": "993914067e822bd60b76815df5d764e4361abda9d04696de5611b6b714c7e8f2"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "edgeone-makers-recipes": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "5f6857e9ef4b2c52dafc966e0d6ad949d9e6b56a3919a41778f435c4be440e59",
       "skillPath": "skills/makers-recipes/SKILL.md",
-      "computedHash": "0c88c910c28ab0362bb03fc9d9c8dfb081b12d26a364603ed7b5e878ee88545d"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "edgeone-makers-storage": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "f8ed8ef764f61fdccf0a83ff58fb5067013b0291be8fc36ac911ddba51b7315e",
       "skillPath": "skills/makers-storage/SKILL.md",
-      "computedHash": "246e040c086e31a6e9a549f020d875f9fe78ae0c05fc11f8cd231d58c0b8e585"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "frontend-design": {
-      "source": "anthropics/skills",
-      "sourceType": "github",
+      "computedHash": "a7c81a25c7ea1972f7049cd0282545c72ae92237c1b45ba7b1370fab498f5f9b",
       "skillPath": "skills/frontend-design/SKILL.md",
-      "computedHash": "516bd2154eb843a8240e43d5b285229129853114ad7075a5e141e1c08e408c84"
+      "source": "anthropics/skills",
+      "sourceType": "github"
     },
     "makers-cli": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "45af0aaa876ffac40c93e229cb3fe745b50ddfdd0d5a309928229384f8d2724b",
       "skillPath": "skills/makers-cli/SKILL.md",
-      "computedHash": "0812bf635f66524d761bfbb47516fe4c500b930e14ad11ec2ec2cfc3dfa6d9a5"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "makers-cloud-functions": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "89c5f8ad077c3c3f25f1c8b74f595db412658e4c4d626d45150500c6b2917951",
       "skillPath": "skills/makers-cloud-functions/SKILL.md",
-      "computedHash": "6d81986fcf6a3045cce41d4cfc9a509c56d55c7f6ed8d9baec0a4b98f3cc3887"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "makers-migration": {
-      "source": "TencentEdgeOne/edgeone-makers-tools",
-      "sourceType": "github",
+      "computedHash": "79b531033677c561dd590ef8591fd53080c94b819af216a106844928936ecea8",
       "skillPath": "skills/makers-migration/SKILL.md",
-      "computedHash": "a8ba25d32982a78e639a0476ee46d2e19e0a8752e9e25de585aea4befbfb0321"
+      "source": "TencentEdgeOne/edgeone-makers-tools",
+      "sourceType": "github"
     },
     "nuxt": {
-      "source": "onmax/nuxt-skills",
-      "sourceType": "github",
+      "computedHash": "de30f3bd94b20956f27d9aa282778acf8a69bc061034c0073ef102beabc312e3",
       "skillPath": "skills/nuxt/SKILL.md",
-      "computedHash": "e814b473cac8105db33cbd6ddc5ac9d000faf4d4f3e28df4aa7a8113bb668f8e"
+      "source": "onmax/nuxt-skills",
+      "sourceType": "github"
     },
     "nuxt-ui": {
-      "source": "nuxt/ui",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "skills/nuxt-ui/SKILL.md",
-      "computedHash": "26228b7bba74ab869f52526f2ba5fbfa0c2353ea0d4bc1176c5e57ee4ee95040"
+      "source": "nuxt/ui",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "a1f412b4217817b7a6425351b3e8611aa1c4489e",
+      "computedHash": "587e5d39a5acee5fa6405752bf4defa79c277e6a56b7e3febc64c700b8d606f1",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

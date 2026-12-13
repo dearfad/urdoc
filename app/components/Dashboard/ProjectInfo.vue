@@ -85,9 +85,9 @@ const localePath = useLocalePath()
 const stack = ['Nuxt 4', 'Vue 3', 'Nuxt UI v4', 'Tailwind CSS v4', 'AI SDK', 'Pinia', 'TypeScript', 'EdgeOne']
 
 const docs = computed(() => [
-  { label: t('dashboard.project.docsIndex'), icon: 'i-lucide-book-open', href: '/docs' },
+  { label: t('dashboard.project.docsIndex'), icon: 'i-lucide-book-open', href: '/docs/index' },
   { label: t('dashboard.project.docsGettingStarted'), icon: 'i-lucide-rocket', href: '/docs/getting-started' },
-  { label: t('dashboard.project.docsProject'), icon: 'i-lucide-info', href: '/docs/project' },
+  { label: t('dashboard.project.docsProject'), icon: 'i-lucide-info', href: '/docs/platform-intro' },
   { label: t('dashboard.project.docsCstar'), icon: 'i-lucide-circle-star', href: '/docs/cstar/index' },
   { label: t('dashboard.project.docsApi'), icon: 'i-lucide-route', href: '/docs/development/api-guide' },
 ])

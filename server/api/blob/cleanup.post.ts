@@ -5,8 +5,8 @@ import { createPgClient, parseJsonb } from '../../utils/pg'
 // 因此按记录 id 拼固定 key，而不是从 data 里扫描 URL。
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
-  if (user.role !== 'teacher') {
-    throw createError({ statusCode: 403, statusMessage: '仅教师可以清理头像' })
+  if (user.role !== 'teacher' && user.role !== 'admin') {
+    throw createError({ statusCode: 403, statusMessage: '仅教师或管理员可以清理头像' })
   }
 
   const { data: rows, error } = await createPgClient().from('records').select('id, data')

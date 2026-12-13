@@ -51,6 +51,7 @@
                   </span>
                 </div>
                 <UButton
+                  v-if="canConfigure"
                   :to="localePath('/settings')"
                   :label="t('projectPage.pedagogicalResearch.modelSelection.configure')"
                   icon="i-lucide-settings-2"
@@ -183,7 +184,9 @@ definePageMeta({
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const { session } = useUserSession()
 const modelStore = useModelStore()
+const canConfigure = computed(() => canAccessSettings(session.value?.user?.role))
 
 const activeScene = ref<ModelScene>('chat')
 const scenes: ModelScene[] = ['chat', 'image', 'video', 'audio']

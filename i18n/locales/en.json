@@ -18,23 +18,23 @@
   },
   "sidebar": {
     "overview": "Overview",
-    "projects": "Projects",
+    "projects": "Research Projects",
     "narrativeMedicine": "Narrative Medicine",
     "clinicalSimulation": "Clinical Simulation",
     "pedagogicalResearch": "Pedagogical Research",
-    "cstar": "CSTAR",
+    "cstar": "CSTAR Framework",
     "generateCase": "Case",
     "writeStory": "Story",
     "testTheory": "Test",
     "interactivePractice": "Act",
     "evaluateAbility": "Rate",
-    "multimodal": "Multimodal",
+    "multimodal": "Multimodal Tools",
     "imageCreation": "Image",
     "videoRendering": "Video",
     "audioSynthesis": "Audio",
     "docs": "Docs",
-    "login": "Sign in",
-    "settings": "Settings"
+    "settings": "Settings",
+    "admin": "Admin"
   },
   "projectPage": {
     "overview": {
@@ -261,7 +261,7 @@
       "links": "Online sites",
       "docsIndex": "Docs overview",
       "docsGettingStarted": "Getting started",
-      "docsProject": "Project background",
+      "docsProject": "Platform Overview",
       "docsCstar": "CSTAR framework",
       "docsApi": "API guide",
       "productionSite": "Production · main",
@@ -285,6 +285,79 @@
       "hint": "Checks server runtime config only; third-party availability is not probed",
       "statusFailed": "Configuration status is unavailable",
       "model": "Active model"
+    },
+    "updatePlan": {
+      "title": "Update Plan",
+      "subtitle": "Implementation and review status of research projects, CSTAR components, multimodal tools and docs",
+      "lifecycle": "Content lifecycle",
+      "phases": {
+        "draft": "Draft",
+        "review": "In review",
+        "frozen": "Frozen"
+      },
+      "labels": {
+        "implemented": "Implemented",
+        "notImplemented": "Not yet implemented",
+        "review": "In review",
+        "online": "Available",
+        "building": "In progress"
+      },
+      "sections": {
+        "projects": "Research projects",
+        "cstar": "CSTAR framework",
+        "multimodal": "Multimodal tools",
+        "docs": "Docs review"
+      },
+      "docCount": "{count} docs in total",
+      "projects": {
+        "narrativeMedicine": "Narrative Medicine",
+        "clinicalSimulation": "Clinical Simulation",
+        "pedagogicalResearch": "Pedagogical Research"
+      },
+      "cstar": {
+        "case": {
+          "name": "Generate Case",
+          "done": ["Structured case generation", "Streaming output with reasoning", "Verify / auto-fix / manual edit", "Capture and PDF export", "Six-level textbook selection"],
+          "todo": ["Teacher review and freeze", "Disease / difficulty / conflict parameters", "Audit trail (audit_log)"]
+        },
+        "story": {
+          "name": "Write Story",
+          "done": ["Story generation, verify and fix", "Three derived notes: dialogue / discussion / comment", "Edit, capture and read-aloud"],
+          "todo": ["Verify / fix for derived notes", "Enforce upstream dependency lock", "Human peer discussion persistence"]
+        },
+        "test": {
+          "name": "Test Theory",
+          "done": ["Question generation", "Answering with auto grading", "Correct-answer comparison", "Streaming parse and read-aloud"],
+          "todo": ["Multiple-choice / short-answer / dialogue sub-items", "Per-item answers and timing capture", "Verify / fix / edit", "Response data persistence"]
+        },
+        "act": {
+          "name": "Interactive Practice",
+          "done": ["Doctor-patient consultation", "Stop / regenerate", "Auto-generate quiz on consultation end", "Grading and re-quiz"],
+          "todo": ["Reasoning visualization", "Global generating state in flow", "Verify / fix / edit", "Consultation and quiz persistence"]
+        },
+        "rate": {
+          "name": "Evaluate Ability",
+          "done": ["Evaluation generation", "Reasoning display", "Capture / copy / read-aloud"],
+          "todo": ["Verify / fix / edit", "Split into four collectable actions", "Evaluation persistence"]
+        }
+      },
+      "multimodal": {
+        "image": {
+          "name": "Image Creation",
+          "done": ["Patient avatar / story illustration / custom generation", "Multi-provider and local ComfyUI workflows", "Streaming intermediates and prompt copy", "Avatar history persistence"],
+          "todo": ["Single-image download", "Illustration / custom history persistence", "Standalone image upload and edit"]
+        },
+        "video": {
+          "name": "Video Rendering",
+          "done": ["Image-to-video", "5 duration / frame presets", "Async polling with progress playback", "Local ComfyUI workflow"],
+          "todo": ["Adjustable resolution / frame rate", "Text-to-video entry", "Video download and asset archiving"]
+        },
+        "audio": {
+          "name": "Audio Synthesis",
+          "done": ["Text-to-speech synthesis and playback", "Multi-provider and task polling", "Text source selection and cache"],
+          "todo": ["Integrate local ComfyUI", "Wire up script generation", "Voice / style / format selection", "Audio download and history persistence"]
+        }
+      }
     }
   },
   "docsPage": {
@@ -456,8 +529,10 @@
     "login": "Sign in",
     "studentLogin": "Student sign in",
     "teacherLogin": "Teacher sign in",
+    "adminLogin": "Admin sign in",
     "student": "Student",
     "teacher": "Teacher",
+    "admin": "Admin",
     "name": "Name",
     "namePlaceholder": "Enter your name",
     "studentNumber": "Student number",
@@ -467,7 +542,87 @@
     "logoutSuccess": "Signed out",
     "logoutFailed": "Sign out failed",
     "loginSuccess": "Signed in",
-    "loginFailed": "Sign in failed"
+    "loginFailed": "Sign in failed",
+    "heroEyebrow": "Account Center",
+    "heroTitle": "Welcome back",
+    "heroDescription": "Sign in to sync your progress and continue your CSTAR clinical learning journey.",
+    "sessionActive": "Online now",
+    "accountOverviewDescription": "Your account details and sign-in status",
+    "authCardDescription": "Choose a role and sign in to continue",
+    "studentLoginDesc": "Sign in with your name and student number — no password required.",
+    "teacherLoginDesc": "Enter the teacher password to sign in as a teacher.",
+    "adminLoginDesc": "Enter the admin password to sign in as an administrator.",
+    "loginSecurityHint": "Your sign-in details are only used to verify your identity.",
+    "logoutHint": "You'll need to sign in again to continue."
+  },
+  "admin": {
+    "title": "Admin",
+    "subtitle": "Only teachers and admins can access",
+    "roleLabel": "Current role",
+    "roleTeacher": "Teacher",
+    "roleAdmin": "Admin",
+    "heroEyebrow": "System administration",
+    "heroTitle": "Admin console",
+    "heroDescription": "Review student accounts, saved records and service configuration. Every management action is verified on the server.",
+    "sections": {
+      "users": "Users & data",
+      "records": "Records & storage"
+    },
+    "users": {
+      "title": "Student accounts",
+      "description": "Browse registered student accounts",
+      "count": "{count} students",
+      "empty": "No student accounts yet",
+      "id": "ID",
+      "name": "Name",
+      "studentNumber": "Student number",
+      "loadFailed": "Failed to load students"
+    },
+    "records": {
+      "title": "Saved records",
+      "description": "Browse saved cases, stories and tests",
+      "count": "{count} records",
+      "open": "View records",
+      "empty": "No saved records yet",
+      "id": "Record ID",
+      "case": "Case",
+      "story": "Story",
+      "test": "Test",
+      "avatar": "Avatar",
+      "yes": "Yes",
+      "no": "No",
+      "loadFailed": "Failed to load records"
+    },
+    "cleanup": {
+      "title": "Avatar cleanup",
+      "description": "Reclaim avatar objects no longer referenced by any record",
+      "button": "Start cleanup",
+      "confirmTitle": "Confirm avatar cleanup",
+      "confirmText": "This scans every record and avatar object and deletes unreferenced avatars. This cannot be undone.",
+      "confirm": "Confirm cleanup",
+      "success": "Cleanup done: {scanned} scanned, {deleted} deleted, {failed} failed",
+      "failed": "Cleanup failed"
+    },
+    "status": {
+      "title": "Service configuration",
+      "description": "Shows only whether each key is configured, never the key itself",
+      "configured": "Configured",
+      "missing": "Missing",
+      "checkedAt": "Checked at",
+      "refresh": "Refresh",
+      "loadFailed": "Failed to load status"
+    },
+    "keepalive": {
+      "title": "Database keepalive",
+      "description": "A scheduled task visits the database daily to prevent idle suspension",
+      "lastAccess": "Last access",
+      "healthy": "Keepalive OK",
+      "staleWarning": "Database has not been accessed for over 1 day and may be suspended!",
+      "loadFailed": "Failed to load database keepalive status",
+      "refresh": "Refresh",
+      "checkedAt": "Checked at",
+      "loading": "Loading keepalive status"
+    }
   },
   "select": {
     "providerPlaceholder": "Select provider...",

@@ -46,7 +46,7 @@
                   <NuxtLink
                     v-for="child in section.children"
                     :key="child.slug"
-                    :to="localePath(`/docs/${child.slug}`)"
+                    :to="localePath(toDocHref(child.slug))"
                     class="group flex items-center gap-3 rounded-lg border border-default p-4 transition-all hover:border-primary hover:shadow-sm"
                   >
                     <UIcon :name="child.icon" class="text-primary size-5 shrink-0" />
@@ -64,7 +64,7 @@
 
 <script setup lang="ts">
 import type { DocNavItem, DocGroup } from '~/utils/docs'
-import { docNav } from '~/utils/docs'
+import { docNav, toDocHref } from '~/utils/docs'
 
 interface LinkSection extends DocNavItem {
   type: 'link'
@@ -84,7 +84,7 @@ const sections = computed<(LinkSection | GroupSection)[]>(() =>
     if ('children' in item) {
       return { ...item, type: 'group' as const, key: item.label }
     }
-    return { ...item, type: 'link' as const, key: item.slug, to: localePath(`/docs/${item.slug}`) }
+    return { ...item, type: 'link' as const, key: item.slug, to: localePath(toDocHref(item.slug)) }
   }),
 )
 </script>

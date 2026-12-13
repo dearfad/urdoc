@@ -37,6 +37,7 @@
         {{ error ? t('dashboard.service.statusFailed') : t('dashboard.service.hint') }}
       </p>
       <UButton
+        v-if="canConfigure"
         :label="t('dashboard.service.goSettings')"
         :to="localePath('/settings')"
         icon="i-lucide-settings-2"
@@ -53,7 +54,9 @@ import type { ServiceStatus } from '~/types/github'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const { session } = useUserSession()
 const modelStore = useModelStore()
+const canConfigure = computed(() => canAccessSettings(session.value?.user?.role))
 
 const { data: status, error } = useFetch<ServiceStatus>('/api/status', {
   key: 'service-status',

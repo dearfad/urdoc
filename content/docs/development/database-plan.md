@@ -1,3 +1,6 @@
+> [!WARNING]
+> 本页面由 AI 自动生成，尚未经过人工审核，内容可能会有改动或删除；审核完成后将移除此提示。
+
 # 数据库集成开发大纲
 
 ## 一、项目概述
@@ -446,7 +449,7 @@ server/utils/
 
 - API 路由无需修改，只依赖 `UserStore` 接口
 - 建表脚本需在 EdgeOne 控制台 SQL 编辑器执行，服务端不执行 DDL
-- `auth-utils.d.ts` 与会话载荷保持不变
+- `shared/types/auth-utils.d.ts` 与会话载荷保持不变
 
 ## 八、测试计划
 

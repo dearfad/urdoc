@@ -12,10 +12,10 @@ function throwDbError(error: { message: string; code?: string }): never {
 }
 
 export default defineEventHandler(async (event) => {
-  // 服务端强制校验教师身份，不依赖前端按钮的禁用状态
+  // 服务端强制校验管理身份（教师 / 管理员），不依赖前端按钮的禁用状态
   const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
-  if (user.role !== 'teacher') {
-    throw createError({ statusCode: 403, statusMessage: '仅教师可以保存记录' })
+  if (user.role !== 'teacher' && user.role !== 'admin') {
+    throw createError({ statusCode: 403, statusMessage: '仅教师或管理员可以保存记录' })
   }
 
   // 头像用纯 base64 字符串随 JSON 传输：二进制走 multipart 会在部分运行时被按 UTF-8 文本解析，造成不可逆转码

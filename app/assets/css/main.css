@@ -1,3 +1,4 @@
 @import 'tailwindcss';
+@source '../../../content/**/*.md';
 @import '@nuxt/ui';
 @import './narrative/index.css';

@@ -14,11 +14,12 @@
     </template>
     <template #body>
       <div class="divide-border-muted divide-y">
-        <div class="animate-rise" style="animation-delay: 0.02s"><DashboardBranchActivity /></div>
-        <div class="animate-rise" style="animation-delay: 0.08s"><DashboardWorkspaceStats /></div>
-        <div class="animate-rise" style="animation-delay: 0.14s"><DashboardQuickEntries /></div>
-        <div class="animate-rise" style="animation-delay: 0.2s"><DashboardProjectInfo /></div>
-        <div class="animate-rise" style="animation-delay: 0.26s"><DashboardServiceStatus /></div>
+        <div class="animate-rise" style="animation-delay: 0.02s"><DashboardUpdatePlan /></div>
+        <div class="animate-rise" style="animation-delay: 0.08s"><DashboardBranchActivity /></div>
+        <div class="animate-rise" style="animation-delay: 0.14s"><DashboardWorkspaceStats /></div>
+        <div class="animate-rise" style="animation-delay: 0.2s"><DashboardQuickEntries /></div>
+        <div class="animate-rise" style="animation-delay: 0.26s"><DashboardProjectInfo /></div>
+        <div class="animate-rise" style="animation-delay: 0.32s"><DashboardServiceStatus /></div>
       </div>
     </template>
   </UDashboardPanel>

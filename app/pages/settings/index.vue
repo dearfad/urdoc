@@ -290,6 +290,7 @@ import type { BreadcrumbItem } from '@nuxt/ui'
 
 definePageMeta({
   title: '设置',
+  middleware: 'settings',
 })
 
 const { t } = useI18n()

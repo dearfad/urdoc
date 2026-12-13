@@ -1,5 +1,3 @@
-// /app/types/cases.ts
-
 // 病例内容结构
 export interface CaseContent {
   姓名?: string

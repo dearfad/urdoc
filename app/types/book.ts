@@ -1,5 +1,3 @@
-// /app/types/books.ts
-
 /**
  * 书籍元数据
  */

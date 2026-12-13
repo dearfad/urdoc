@@ -3,6 +3,9 @@ title: '自定义教科书'
 description: '支持 assets/books/book.ts 自动导入'
 ---
 
+> [!WARNING]
+> 本页面由 AI 自动生成，尚未经过人工审核，内容可能会有改动或删除；审核完成后将移除此提示。
+
 ## 自定义教科书
 
 在 `assets/books/book.ts` 中定义教科书目录结构，定义后会自动导入到病例生成的教科书选择中。

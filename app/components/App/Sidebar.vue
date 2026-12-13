@@ -20,20 +20,14 @@
 
     <template #footer="{ collapsed }">
       <UButton
-        :label="collapsed ? '' : t('sidebar.login')"
-        icon="i-lucide-user"
-        :to="localePath('/user')"
-        color="neutral"
-        variant="ghost"
-        class="w-full text-base font-bold"
-      />
-      <UButton
+        v-if="canConfigure"
         :label="collapsed ? '' : t('sidebar.settings')"
+        :aria-label="t('sidebar.settings')"
         icon="i-lucide-settings"
         :to="localePath('/settings')"
         color="neutral"
         variant="ghost"
-        class="w-full text-base font-bold"
+        class="min-h-11 w-full text-base font-bold"
       />
     </template>
   </UDashboardSidebar>
@@ -46,6 +40,10 @@ import { generateProjectSidebarItems } from '~/utils/project'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
+const { session } = useUserSession()
+
+// 设置页对访客、教师、管理员开放，学生不展示入口（与 middleware/settings 权限一致）
+const canConfigure = computed(() => canAccessSettings(session.value?.user?.role))
 
 const items = computed<NavigationMenuItem[]>(() => [
   {

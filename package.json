@@ -10,14 +10,14 @@
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "^3.0.103",
+    "@ai-sdk/openai-compatible": "^3.0.104",
     "@ai-sdk/provider": "^4.0.40",
     "@ai-sdk/provider-utils": "^5.0.91",
     "@ai-sdk/vue": "^4.0.194",
-    "@comark/vue": "^0.10.0",
+    "@comark/vue": "^0.10.1",
     "@edgeone/makers-pg": "^0.0.2",
     "@edgeone/pages-blob": "^0.0.21",
-    "@nuxt/ui": "^4.13.1",
+    "@nuxt/ui": "^4.13.2",
     "@nuxtjs/i18n": "^10.8.0",
     "@pinia/nuxt": "1.0.3",
     "@zumer/snapdom": "^3.10.0",
