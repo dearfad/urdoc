@@ -82,7 +82,8 @@ export function findProjectGroup(slug: string): ProjectGroup | undefined {
 }
 
 /**
- * 生成侧边栏项目菜单，父项指向项目总览，每个项目展开到子项目。
+ * 生成侧边栏项目菜单，父项指向项目总览，每个项目展开到子项目；
+ * 仅有一个子项目的项目不展开，父项直接指向自身功能页。
  * t 与 localePath 由页面 setup 注入，避免 utils 直接依赖 composable 上下文。
  */
 export function generateProjectSidebarItems(
@@ -95,19 +96,27 @@ export function generateProjectSidebarItems(
       icon: 'i-lucide-book',
       to: localePath('/project'),
       defaultOpen: true,
-      children: projectGroups.map((group) => ({
-        label: t(group.labelKey),
-        icon: group.icon,
-        to: localePath(group.path),
-        class: 'font-bold text-base',
-        trailingIcon: 'i-lucide-plus',
-        ui: { linkTrailingIcon: 'group-data-[state=open]:rotate-45' },
-        children: group.children.map((child) => ({
-          label: t(child.labelKey),
-          icon: child.icon,
-          to: localePath(child.path),
-        })),
-      })),
+      children: projectGroups.map((group) => {
+        // 只有一个子项目时不再展开，父项直接指向自身功能页，点击即进入
+        const direct = group.children.length === 1 ? group.children[0] : undefined
+        return {
+          label: t(group.labelKey),
+          icon: group.icon,
+          to: localePath(group.path),
+          class: 'font-bold text-base',
+          ...(direct
+            ? {}
+            : {
+                trailingIcon: 'i-lucide-plus',
+                ui: { linkTrailingIcon: 'group-data-[state=open]:rotate-45' },
+                children: group.children.map((child) => ({
+                  label: t(child.labelKey),
+                  icon: child.icon,
+                  to: localePath(child.path),
+                })),
+              }),
+        }
+      }),
     },
   ]
 }

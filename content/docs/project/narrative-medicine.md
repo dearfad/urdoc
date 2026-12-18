@@ -15,7 +15,7 @@
 
 输入疾病名称，AI 生成包含病例、故事、对话、患者头像与插图在内的完整叙事单页。生成结果以叙事医学为核心，将临床证据与患者人生经历结合，制造"叙事摩擦"——让学习者在遵循临床规范的同时，回应患者真实的生活困境。
 
-[进入叙事生成 →](/project/narrative-medicine/narrative-generation){.text-primary .text-sm .font-medium .no-underline .hover:underline}
+[进入叙事生成 →](/project/narrative-medicine){.text-primary .text-sm .font-medium .no-underline .hover:underline}
 
 ## 与其他模块的关系
 

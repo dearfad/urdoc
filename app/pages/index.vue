@@ -60,19 +60,6 @@
       style="animation-delay: 2s"
     />
 
-    <!-- 绿叶层：鼠标滑过时被风扬起并落地 -->
-    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <svg
-        v-for="leaf in leaves"
-        :key="leaf.id"
-        :ref="(el) => setLeafEl(el, leaf.id)"
-        viewBox="0 0 24 24"
-        class="absolute top-0 left-0 size-5 fill-emerald-500/60 drop-shadow-sm will-change-transform"
-      >
-        <path d="M12 2C8 6 5 10 5 14a7 7 0 0 0 14 0c0-4-3-8-7-12Z" />
-      </svg>
-    </div>
-
     <!-- 语言切换 -->
     <div class="absolute top-4 right-4 z-20 sm:top-6 sm:right-6">
       <AppLocaleSwitch
@@ -202,110 +189,6 @@ const links = computed<ButtonProps[]>(() => [
   },
 ])
 
-type Leaf = {
-  id: number
-  x: number
-  y: number
-  vx: number
-  vy: number
-  rot: number
-  vr: number
-  fallen: boolean
-  cooldown: number
-}
-
-const leaves = ref<Leaf[]>([])
-const leafEls: (SVGSVGElement | null)[] = []
-const setLeafEl = (el: unknown, i: number) => {
-  leafEls[i] = el as SVGSVGElement | null
-}
-
-let rafId = 0
-let lastFrame = 0
-let lastMouse = { x: 0, y: 0, t: 0 }
-
-const groundY = () => window.innerHeight - 32
-
-const resetLeaf = (leaf: Leaf) => {
-  leaf.x = window.innerWidth * (0.1 + Math.random() * 0.8)
-  leaf.y = window.innerHeight * (0.1 + Math.random() * 0.3)
-  leaf.vx = leaf.vy = leaf.vr = 0
-  leaf.fallen = false
-  leaf.cooldown = 0
-}
-
-const onMouseMove = (e: MouseEvent) => {
-  const now = performance.now()
-  const dt = Math.max(now - lastMouse.t, 1)
-  const vx = (e.clientX - lastMouse.x) / dt
-  const vy = (e.clientY - lastMouse.y) / dt
-  const speed = Math.hypot(vx, vy)
-  lastMouse = { x: e.clientX, y: e.clientY, t: now }
-  if (speed < 0.15) return
-
-  for (const leaf of leaves.value) {
-    const dist = Math.hypot(leaf.x - e.clientX, leaf.y - e.clientY)
-    if (dist > 180) continue
-    const power = (1 - dist / 180) * Math.min(speed, 1.5)
-    leaf.vx += vx * power * 3
-    leaf.vy += vy * power * 2.5 - power * 1.5
-    leaf.vr += (Math.random() - 0.5) * power * 6
-    leaf.fallen = false
-  }
-}
-
-const frame = (t: number) => {
-  const dt = Math.min((t - lastFrame) / 16.67, 2)
-  lastFrame = t
-
-  for (const leaf of leaves.value) {
-    if (leaf.fallen) {
-      if (--leaf.cooldown <= 0) resetLeaf(leaf)
-      continue
-    }
-    leaf.vy += 0.12 * dt
-    const drag = Math.pow(0.985, dt)
-    leaf.vx *= drag
-    leaf.vy *= drag
-    leaf.x += leaf.vx * dt
-    leaf.y += leaf.vy * dt
-    leaf.rot += leaf.vr * dt
-    leaf.vr *= Math.pow(0.98, dt)
-
-    if (leaf.y >= groundY()) {
-      leaf.y = groundY()
-      leaf.vx = leaf.vy = leaf.vr = 0
-      leaf.fallen = true
-      leaf.cooldown = 120
-    }
-    const el = leafEls[leaf.id]
-    if (el) el.style.transform = `translate3d(${leaf.x}px, ${leaf.y}px, 0) rotate(${leaf.rot}deg)`
-  }
-  rafId = requestAnimationFrame(frame)
-}
-
-onMounted(() => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  leaves.value = Array.from({ length: 16 }, (_, i) => ({
-    id: i,
-    x: window.innerWidth * (0.1 + Math.random() * 0.8),
-    y: window.innerHeight * (0.15 + Math.random() * 0.55),
-    vx: 0,
-    vy: 0,
-    rot: Math.random() * 360,
-    vr: 0,
-    fallen: false,
-    cooldown: 0,
-  }))
-  window.addEventListener('mousemove', onMouseMove, { passive: true })
-  lastFrame = performance.now()
-  rafId = requestAnimationFrame(frame)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('mousemove', onMouseMove)
-  cancelAnimationFrame(rafId)
-})
 </script>
 
 <style scoped>
