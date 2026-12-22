@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   await requireRecordAdmin(event)
   const id = parseRecordId(event)
 
-  const { data, error } = await createPgClient().from('records').select('id, data').eq('id', id).maybeSingle()
+  const { data, error } = await createPgClient().from('records').select('id, data, public').eq('id', id).maybeSingle()
 
   if (error) throwRecordsDbError(error)
   if (!data) throw createError({ statusCode: 404, message: `记录 #${id} 不存在` })

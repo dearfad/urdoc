@@ -382,7 +382,7 @@
   },
   "narrative": {
     "diseaseSetting": "疾病设定",
-    "diseasePlaceholder": "请输入任意疾病名称作为设定（例如：偏头痛、肺炎、抑郁症）",
+    "diseasePlaceholder": "输入疾病名称，如偏头痛、肺炎",
     "generate": "生成叙事"
   },
   "audio": {
@@ -494,8 +494,10 @@
     "clearRecords": "清空记录",
     "read": "读取",
     "readHint": "列出所有已保存的记录，选择一条覆盖当前记录",
+    "readHintPublic": "仅列出公开记录，选择一条覆盖当前记录",
     "readTitle": "选择记录",
     "readDescription": "选择一条已保存的记录，读取后覆盖当前病例、故事、头像链接与记录 ID。",
+    "readDescriptionPublic": "未登录时仅可读取公开记录；选择一条后覆盖当前病例、故事、头像链接与记录 ID。",
     "readConfirm": "读取所选记录",
     "readSuccess": "已读取记录 #{id} 的内容",
     "legacyAvatar": "该记录的头像为旧格式外链，可能已失效，请重新生成头像后再保存",
@@ -687,6 +689,13 @@
       "imageSectionHint": "仅标记头像图片是否存在，图片本体由存储服务管理",
       "avatarFlag": "存在头像图片",
       "avatarFlagHint": "开启表示记录对应头像图片存在",
+      "public": "公开",
+      "publicSection": "公开状态",
+      "publicSectionHint": "public 为记录表独立字段，不属于下方 JSON 源码",
+      "publicFlag": "公开记录",
+      "publicFlagHint": "开启后将记录的 public 字段设为 true",
+      "publicUpdateFailed": "更新公开状态失败",
+      "publicVerifyFailed": "服务端未确认公开状态已更改，请刷新后重试",
       "jsonSource": "完整 JSON 源码",
       "jsonSourceHint": "展开后可直接编辑整条记录数据，适合结构与高级字段",
       "jsonSourceSyncHint": "编辑源码后点击「应用源码」回填到上方分区，再保存",

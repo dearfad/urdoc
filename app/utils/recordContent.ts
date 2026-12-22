@@ -1,4 +1,4 @@
-import type { RecordStepKey, RecordStepMeta } from '~/types/record'
+import type { RecordStepKey, RecordStepMeta, SavedRecord } from '~/types/record'
 import { useCaseStore } from '~/stores/case'
 import { useStoryStore } from '~/stores/story'
 import { useTestStore } from '~/stores/test'
@@ -7,6 +7,20 @@ import { useRateStore } from '~/stores/rate'
 import { useImageStore } from '~/stores/image'
 import { useVideoStore } from '~/stores/video'
 import { useAudioStore } from '~/stores/audio'
+
+// 记录列表摘要：优先展示病例主诉，其次故事开头，最后退回字段名
+export function savedRecordPreview(row: SavedRecord, emptyText = '暂无内容'): string {
+  const content = row.data?.case?.content
+  if (content && typeof content === 'object') {
+    const summary = content['主诉'] ?? content['姓名']
+    if (typeof summary === 'string' && summary.trim()) return summary.slice(0, 60)
+    const keys = Object.keys(content)
+    if (keys.length) return keys.slice(0, 5).join('、')
+  }
+  const story = row.data?.story?.content
+  if (typeof story === 'string' && story.trim()) return story.slice(0, 60)
+  return emptyText
+}
 
 // 默认生成顺序：与仪表盘、侧边栏的历史顺序一致
 export const DEFAULT_ORDER: RecordStepKey[] = ['case', 'story', 'test', 'act', 'rate', 'image', 'video', 'audio']

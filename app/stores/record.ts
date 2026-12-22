@@ -1,7 +1,9 @@
 import type { NarrativeFlags } from '~/types/narrative'
-import type { NarrativePlanStep, NarrativeTaskKey, RecordFlowNode, RecordStepKey } from '~/types/record'
+import type { NarrativePlanStep, NarrativeTaskKey, RecordFlowNode, RecordStepKey, SavedRecord } from '~/types/record'
+import { orderCaseContent } from '~/types/case'
 import { useChatApi } from '~/composables/useChatApi'
 import { DEFAULT_ORDER, RECORD_STEP_META, getStepSignatures } from '~/utils/recordContent'
+import { revokeObjectUrl } from '~/utils/image'
 
 // 顺序结构与快照结构变更后提升版本号，使旧的本地设定失效并重新应用默认值
 const VERSION = '2026-11-06a'
@@ -181,6 +183,30 @@ export const useRecordStore = defineStore('record', () => {
     tempId.value = createTempId()
   }
 
+  // 将读取的数据库记录写回各业务 store；返回 false 表示记录中没有可读取的内容
+  function applySavedRecord(row: SavedRecord): boolean {
+    const caseContent = row.data?.case?.content
+    const storyContent = row.data?.story?.content
+    const testContent = row.data?.test?.content
+    const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
+    const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
+    const hasTest =
+      !!testContent &&
+      (typeof testContent === 'string' ? testContent.trim().length > 0 : Object.keys(testContent).length > 0)
+    // 头像只存 1/0 标记；Data API 可能把 jsonb 里的数字转成字符串，统一按数字比较
+    const hasSavedAvatar = Number(row.data?.image?.avatar) === 1
+    if (!hasCase && !hasStory && !hasTest && !hasSavedAvatar) return false
+
+    caseStore.case.content = hasCase ? orderCaseContent(caseContent) : null
+    storyStore.story.content = hasStory ? (storyContent as string) : null
+    testStore.test.content = hasTest ? (testContent as string) : null
+    // 先释放当前内存里的 blob: URL，再写入历史头像链接
+    imageStore.faceOriginalUrls.forEach(revokeObjectUrl)
+    imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/records/${row.id}/avatar.jpg`] : []
+    setId(row.id)
+    return true
+  }
+
   // clearInputs 供「清空记录」使用：连同用户录入的自定义要点、病历教科书设定一起清掉。
   // 叙事医学单页的全量重置依赖这些设定继续生成，因此默认不清。
   function reset(options: { clearInputs?: boolean } = {}) {
@@ -207,6 +233,7 @@ export const useRecordStore = defineStore('record', () => {
     nodes,
     setId,
     regenerateTempId,
+    applySavedRecord,
     setOrder,
     moveStep,
     restoreDefaultOrder,

@@ -428,7 +428,7 @@
   },
   "narrative": {
     "diseaseSetting": "Disease",
-    "diseasePlaceholder": "Enter any disease name (e.g. migraine, pneumonia, depression)",
+    "diseasePlaceholder": "Enter a disease name, e.g. migraine, pneumonia",
     "generate": "Generate narrative"
   },
   "audio": {
@@ -540,8 +540,10 @@
     "clearRecords": "Clear records",
     "read": "Read",
     "readHint": "List all saved records and load the selected one",
+    "readHintPublic": "List public records only and load the selected one",
     "readTitle": "Select a record",
     "readDescription": "Choose a saved record to overwrite the current case, story content, avatar link and record ID.",
+    "readDescriptionPublic": "When signed out, only public records are available. Choose one to overwrite the current case, story content, avatar link and record ID.",
     "readConfirm": "Load selected record",
     "readSuccess": "Content loaded from record #{id}",
     "legacyAvatar": "This record uses a legacy external avatar link that may have expired. Please regenerate the avatar before saving.",
@@ -733,6 +735,13 @@
       "imageSectionHint": "Only marks whether an avatar image exists; the image itself is managed in storage",
       "avatarFlag": "Avatar image exists",
       "avatarFlagHint": "Enabled means the record has an associated avatar image",
+      "public": "Public",
+      "publicSection": "Public status",
+      "publicSectionHint": "public is a separate record column and is not part of the JSON source below",
+      "publicFlag": "Public record",
+      "publicFlagHint": "Enable to set the record's public field to true",
+      "publicUpdateFailed": "Failed to update public status",
+      "publicVerifyFailed": "Server did not confirm the public status change. Please refresh and try again",
       "jsonSource": "Full JSON source",
       "jsonSourceHint": "Expand to edit the entire record directly, useful for advanced fields",
       "jsonSourceSyncHint": "After editing the source, click \"Apply source\" to fill the sections above, then save",

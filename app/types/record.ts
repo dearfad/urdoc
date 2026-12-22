@@ -1,5 +1,19 @@
+import type { CaseContent } from '~/types/case'
+
 // 全局生成顺序的步骤标识，与八个内容页面一一对应
 export type RecordStepKey = 'case' | 'story' | 'test' | 'act' | 'rate' | 'image' | 'video' | 'audio'
+
+// /api/records 返回的数据库记录；public 标记用于区分公开记录
+export interface SavedRecord {
+  id: number
+  public?: boolean
+  data: {
+    case?: { content?: CaseContent | null }
+    story?: { content?: string | null }
+    test?: { content?: unknown }
+    image?: { avatar?: number | string }
+  } | null
+}
 
 // 步骤元数据：流程示意图、上下文注入与叙事计划共用
 export interface RecordStepMeta {

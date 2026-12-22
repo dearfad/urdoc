@@ -5,7 +5,10 @@ import { requireRecordAdmin, throwRecordsDbError, toAdminRecord, type RecordRow 
 export default defineEventHandler(async (event) => {
   await requireRecordAdmin(event)
 
-  const { data, error } = await createPgClient().from('records').select('id, data').order('id', { ascending: true })
+  const { data, error } = await createPgClient()
+    .from('records')
+    .select('id, data, public')
+    .order('id', { ascending: true })
 
   if (error) throwRecordsDbError(error)
 

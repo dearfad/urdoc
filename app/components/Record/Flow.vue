@@ -30,7 +30,7 @@
             @click="handleNew"
           />
         </span>
-        <span :title="t('flow.readHint')" class="inline-flex">
+        <span :title="readHint" class="inline-flex">
           <UButton
             icon="i-lucide-download"
             :label="t('flow.read')"
@@ -120,7 +120,7 @@
   <UModal
     v-model:open="isReadOpen"
     :title="t('flow.readTitle')"
-    :description="t('flow.readDescription')"
+    :description="readDescription"
     :ui="{ footer: 'justify-end' }"
   >
     <template #body>
@@ -142,7 +142,7 @@
             <span class="text-highlighted block truncate text-xs font-medium">
               {{ t('flow.recordId', { id: row.id }) }}
             </span>
-            <span class="text-muted block truncate text-[11px]">{{ recordPreview(row) }}</span>
+            <span class="text-muted block truncate text-[11px]">{{ savedRecordPreview(row, t('flow.recordNoPreview')) }}</span>
           </span>
           <UIcon
             v-if="selectedRecordId === row.id"
@@ -180,21 +180,9 @@
 
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
-import { blobToJpegBase64, revokeObjectUrl } from '~/utils/image'
-import { orderCaseContent } from '~/types/case'
-import type { CaseContent } from '~/types/case'
-import type { RecordFlowNode, RecordStepKey } from '~/types/record'
-import type { Test } from '~/types/test'
-
-type SavedRecord = {
-  id: number
-  data: {
-    case?: { content?: CaseContent | null }
-    story?: { content?: string | null }
-    test?: { content?: Test['content'] }
-    image?: { avatar?: number }
-  } | null
-}
+import { blobToJpegBase64 } from '~/utils/image'
+import { savedRecordPreview } from '~/utils/recordContent'
+import type { RecordFlowNode, RecordStepKey, SavedRecord } from '~/types/record'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -230,23 +218,12 @@ const isSaving = ref(false)
 const isReadOpen = ref(false)
 const records = ref<SavedRecord[]>([])
 const selectedRecordId = ref<number | null>(null)
+// 未登录仅可读取公开记录，提示文案同步反映可见范围
+const readHint = computed(() => (loggedIn.value ? t('flow.readHint') : t('flow.readHintPublic')))
+const readDescription = computed(() => (loggedIn.value ? t('flow.readDescription') : t('flow.readDescriptionPublic')))
 
 function errorMessage(error: any, fallback: string): string {
   return error?.data?.statusMessage || error?.data?.message || error?.statusMessage || fallback
-}
-
-// 列表摘要优先展示病例主诉，其次故事开头，最后退回字段名
-function recordPreview(row: SavedRecord): string {
-  const content = row.data?.case?.content
-  if (content && typeof content === 'object') {
-    const summary = content['主诉'] ?? content['姓名']
-    if (typeof summary === 'string' && summary.trim()) return summary.slice(0, 60)
-    const keys = Object.keys(content)
-    if (keys.length) return keys.slice(0, 5).join('、')
-  }
-  const story = row.data?.story?.content
-  if (typeof story === 'string' && story.trim()) return story.slice(0, 60)
-  return t('flow.recordNoPreview')
 }
 
 async function handleRead() {
@@ -269,31 +246,10 @@ async function handleRead() {
 
 function handleConfirmRead(close: () => void) {
   const row = records.value.find((item) => item.id === selectedRecordId.value)
-  if (!row) {
+  if (!row || !record.applySavedRecord(row)) {
     toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
     return
   }
-  const caseContent = row.data?.case?.content
-  const storyContent = row.data?.story?.content
-  const testContent = row.data?.test?.content
-  const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
-  const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
-  const hasTest =
-    !!testContent &&
-    (typeof testContent === 'string' ? testContent.trim().length > 0 : Object.keys(testContent).length > 0)
-  // 头像只存 1/0 标记；Data API 可能把 jsonb 里的数字转成字符串，统一按数字比较
-  const hasSavedAvatar = Number(row.data?.image?.avatar) === 1
-  if (!hasCase && !hasStory && !hasTest && !hasSavedAvatar) {
-    toast.add({ title: t('flow.readEmpty'), color: 'warning', icon: 'i-lucide-info' })
-    return
-  }
-  caseStore.case.content = hasCase ? orderCaseContent(caseContent) : null
-  storyStore.story.content = hasStory ? (storyContent as string) : null
-  testStore.test.content = hasTest ? testContent : null
-  // 先释放当前内存里的 blob: URL，再写入历史头像链接
-  imageStore.faceOriginalUrls.forEach(revokeObjectUrl)
-  imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/records/${row.id}/avatar.jpg`] : []
-  record.setId(row.id)
   close()
   toast.add({ title: t('flow.readSuccess', { id: row.id }), color: 'success', icon: 'i-lucide-circle-check' })
 }

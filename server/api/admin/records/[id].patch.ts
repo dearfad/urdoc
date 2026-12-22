@@ -15,11 +15,15 @@ export default defineEventHandler(async (event) => {
   const id = parseRecordId(event)
   const input = parseRecordBody(recordUpdateSchema, await readBody(event))
 
+  const payload: { data?: unknown; public?: boolean } = {}
+  if (input.data !== undefined) payload.data = input.data
+  if (input.public !== undefined) payload.public = input.public
+
   const { data, error } = await createPgClient()
     .from('records')
-    .update({ data: input.data })
+    .update(payload)
     .eq('id', id)
-    .select('id, data')
+    .select('id, data, public')
     .maybeSingle()
 
   if (error) throwRecordsDbError(error)

@@ -2,12 +2,13 @@ import type { H3Event } from 'h3'
 import type { z } from 'zod'
 import type { AdminRecord } from '~/types/admin'
 import { getAvatarStore, recordAvatarKey } from './avatar-blob'
-import { parseJsonb } from './pg'
+import { parseJsonb, parseRecordPublic } from './pg'
 
-// records 表原始行：数据接口可能把 bigint 返回为数字或字符串，jsonb 可能返回字符串
+// records 表原始行：数据接口可能把 bigint 返回为数字或字符串，jsonb 可能返回字符串，boolean 可能是布尔或文本
 export interface RecordRow {
   id: number | string
   data: unknown
+  public?: unknown
 }
 
 // 管理页记录接口统一的管理员身份校验，不信任前端传入的角色字段
@@ -38,12 +39,13 @@ export function parseRecordBody<S extends z.ZodType>(schema: S, body: unknown): 
   return parsed.data
 }
 
-// 数据库行转换为前端 DTO：bigint id 统一为 number，jsonb 统一解析为对象
+// 数据库行转换为前端 DTO：bigint id 统一为 number，jsonb 统一解析为对象，public 统一为 boolean
 export function toAdminRecord(row: RecordRow): AdminRecord {
   const data = parseJsonb<Record<string, unknown>>(row.data)
   return {
     id: Number(row.id) || 0,
     data: data && typeof data === 'object' && !Array.isArray(data) ? data : {},
+    public: parseRecordPublic(row.public),
   }
 }
 

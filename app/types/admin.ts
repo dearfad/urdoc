@@ -66,24 +66,31 @@ export const studentFormSchema = z.object({
 
 export type StudentFormInput = z.infer<typeof studentFormSchema>
 
-// 管理页保存记录 DTO：records 表仅有 id 与 data 两列，data 为已解析的 jsonb 对象
+// 管理页保存记录 DTO：records 表包含 id、data（已解析的 jsonb 对象）与 public 布尔列
 export interface AdminRecord {
   id: number
   data: Record<string, unknown>
+  public: boolean
 }
 
 // data 列固定为 JSON 对象，与建表默认值 '{}' 保持一致
 export const recordDataSchema = z.record(z.string(), z.unknown())
 
-// 新增：data 可选，缺省由服务端写入 '{}'
+// 新增：data 可选，缺省由服务端写入 '{}'；public 可选，缺省为 false
 export const recordCreateSchema = z.object({
   data: recordDataSchema.optional(),
+  public: z.boolean().optional(),
 })
 
-// 修改：仅允许更新 data，且必须提供
-export const recordUpdateSchema = z.object({
-  data: recordDataSchema,
-})
+// 修改：允许只提交 data 或 public，但至少要有一个字段
+export const recordUpdateSchema = z
+  .object({
+    data: recordDataSchema.optional(),
+    public: z.boolean().optional(),
+  })
+  .refine((value) => value.data !== undefined || value.public !== undefined, {
+    message: '至少需要提供一个待更新字段',
+  })
 
 export type RecordCreateInput = z.infer<typeof recordCreateSchema>
 export type RecordUpdateInput = z.infer<typeof recordUpdateSchema>

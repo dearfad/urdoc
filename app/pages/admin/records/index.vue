@@ -85,6 +85,7 @@
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.story') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.test') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.avatar') }}</th>
+                      <th class="px-3 py-3 font-medium">{{ t('admin.records.public') }}</th>
                       <th class="px-3 py-3 text-right font-medium">{{ t('admin.records.actions') }}</th>
                     </tr>
                   </thead>
@@ -121,6 +122,15 @@
                         />
                       </td>
                       <td class="px-3 py-3">
+                        <USwitch
+                          :model-value="record.public"
+                          :aria-label="`${t('admin.records.publicFlag')} #${record.id}`"
+                          :disabled="togglingIds.has(record.id)"
+                          size="sm"
+                          @update:model-value="(value: boolean) => togglePublic(record, value)"
+                        />
+                      </td>
+                      <td class="px-3 py-3">
                         <div class="flex justify-end gap-1">
                           <UTooltip :text="t('admin.records.edit')">
                             <UButton
@@ -148,10 +158,10 @@
                       </td>
                     </tr>
                     <tr v-if="!records.length && !pending">
-                      <td colspan="6" class="text-muted px-5 py-10 text-center">{{ t('admin.records.empty') }}</td>
+                      <td colspan="7" class="text-muted px-5 py-10 text-center">{{ t('admin.records.empty') }}</td>
                     </tr>
                     <tr v-if="pending">
-                      <td colspan="6" class="px-5 py-10 text-center">
+                      <td colspan="7" class="px-5 py-10 text-center">
                         <Icon name="i-lucide-loader-circle" class="text-muted mx-auto size-5 animate-spin" />
                       </td>
                     </tr>
@@ -181,6 +191,17 @@
                     :color="flag.has ? 'primary' : 'neutral'"
                     variant="subtle"
                     size="sm"
+                  />
+                </div>
+                <div class="mt-3 flex items-center">
+                  <USwitch
+                    :model-value="record.public"
+                    :label="t('admin.records.public')"
+                    :aria-label="`${t('admin.records.publicFlag')} #${record.id}`"
+                    :disabled="togglingIds.has(record.id)"
+                    size="lg"
+                    class="min-h-11"
+                    @update:model-value="(value: boolean) => togglePublic(record, value)"
                   />
                 </div>
                 <div class="border-default mt-3 flex justify-end gap-2 border-t pt-3">
@@ -295,6 +316,7 @@ const records = computed<AdminRecordRow[]>(() =>
     return {
       id: record.id,
       data: record.data ?? {},
+      public: record.public,
       hasCase: hasContent(payload.case?.content),
       hasStory: hasContent(payload.story?.content),
       hasTest: hasContent(payload.test?.content),
@@ -351,6 +373,41 @@ function recordFlags(record: AdminRecordRow) {
     { key: 'story', label: t('admin.records.story'), has: record.hasStory },
     { key: 'test', label: t('admin.records.test'), has: record.hasTest },
   ]
+}
+
+// 逐条切换公开状态：提交后校验服务端返回值，确认已生效才更新组件状态，失败时刷新回滚并提示
+const togglingIds = ref<Set<number>>(new Set())
+
+async function togglePublic(record: AdminRecordRow, value: boolean) {
+  if (record.public === value || togglingIds.value.has(record.id)) return
+  togglingIds.value = new Set(togglingIds.value).add(record.id)
+  try {
+    const result = await $fetch<{ record: AdminRecord }>(`/api/admin/records/${record.id}`, {
+      method: 'PATCH',
+      body: { public: value },
+    })
+    if (result.record?.public !== value) {
+      throw new Error(t('admin.records.publicVerifyFailed'))
+    }
+    // useFetch 的 data 为浅层响应式，需整体替换才能触发列表与开关重渲染
+    data.value = {
+      records: (data.value?.records ?? []).map((item) =>
+        item.id === record.id ? { ...item, public: value } : item,
+      ),
+    }
+  } catch (error) {
+    await refresh().catch(() => {})
+    toast.add({
+      title: t('admin.records.publicUpdateFailed'),
+      description: getAdminErrorMessage(error) || t('admin.records.publicVerifyFailed'),
+      color: 'error',
+      icon: 'i-lucide-alert-circle',
+    })
+  } finally {
+    const next = new Set(togglingIds.value)
+    next.delete(record.id)
+    togglingIds.value = next
+  }
 }
 
 // 新增与编辑统一进入独立页面，携带当前 query 以便返回时还原筛选状态

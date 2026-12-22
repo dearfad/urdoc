@@ -27,3 +27,8 @@ export function parseJsonb<T = unknown>(value: unknown): T | null {
     return null
   }
 }
+
+// Data API 在部分形态下会把 boolean 列返回为 't'/'f'、1/0 或 'true'/'false'
+export function parseRecordPublic(value: unknown): boolean {
+  return value === true || value === 1 || value === '1' || value === 't' || value === 'true'
+}

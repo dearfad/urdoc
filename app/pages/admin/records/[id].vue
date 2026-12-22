@@ -135,6 +135,25 @@
                       />
                     </div>
                   </section>
+
+                  <section class="space-y-3">
+                    <div class="flex items-center gap-2">
+                      <span class="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                        <Icon name="i-lucide-globe" class="size-4" />
+                      </span>
+                      <h2 class="text-highlighted font-semibold">{{ t('admin.records.publicSection') }}</h2>
+                    </div>
+                    <p class="text-muted text-xs">{{ t('admin.records.publicSectionHint') }}</p>
+                    <div class="border-default rounded-lg border p-4">
+                      <USwitch
+                        v-model="publicOn"
+                        :label="t('admin.records.publicFlag')"
+                        :description="t('admin.records.publicFlagHint')"
+                        size="lg"
+                        :disabled="saving"
+                      />
+                    </div>
+                  </section>
                 </div>
               </UCard>
 
@@ -267,6 +286,7 @@ const caseText = ref('')
 const storyText = ref('')
 const testText = ref('')
 const avatarOn = ref(false)
+const publicOn = ref(false)
 const sourceText = ref('')
 const showJsonSource = ref(false)
 const saving = ref(false)
@@ -279,7 +299,14 @@ const { data, error, pending } = useFetch<{ record: AdminRecord }>(() => `/api/a
 })
 
 const { markSaved } = useUnsavedChangesGuard(
-  () => JSON.stringify({ caseText: caseText.value, storyText: storyText.value, testText: testText.value, avatarOn: avatarOn.value }),
+  () =>
+    JSON.stringify({
+      caseText: caseText.value,
+      storyText: storyText.value,
+      testText: testText.value,
+      avatarOn: avatarOn.value,
+      publicOn: publicOn.value,
+    }),
   () => t('admin.records.unsavedConfirm'),
 )
 
@@ -315,6 +342,7 @@ watch(
   () => data.value?.record,
   (record) => {
     applyDataToSections((record?.data ?? emptyRecordData()) as RecordData)
+    publicOn.value = Boolean(record?.public)
     markSaved()
   },
   { immediate: true },
@@ -366,7 +394,7 @@ async function onSubmit() {
 
   saving.value = true
   try {
-    const payload = { data: parsed.data }
+    const payload = { data: parsed.data, public: publicOn.value }
     if (isCreate.value) {
       const result = await $fetch<{ record: AdminRecord }>('/api/admin/records', { method: 'POST', body: payload })
       toast.add({
