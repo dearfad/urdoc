@@ -9,19 +9,19 @@
     id="nm-sheet"
     class="nm-sheet nm-scholar relative mx-auto flex w-full max-w-4xl flex-col"
     data-nm-template="scholar"
-    aria-label="叙事医学界面"
+    :aria-label="t('narrative.sheet.ariaLabel')"
   >
     <!-- 装饰层：巨型刊号水印 + 侧缘竖排刊名 -->
     <span class="nm-watermark" aria-hidden="true">NM</span>
-    <span class="nm-spine" aria-hidden="true">叙事医学 · NARRATIVE MEDICINE</span>
+    <span class="nm-spine" aria-hidden="true">{{ t('narrative.templateText.scholar.spine') }}</span>
 
     <div class="relative z-10 flex flex-1 flex-col gap-8 px-4 py-8 sm:px-8 sm:py-10 md:px-12 md:py-12 lg:px-14">
       <!-- 刊头：巨型标题 + 巨型刊号 + 鎏金渐隐分隔 -->
       <header class="nm-masthead flex flex-col gap-5">
         <div class="flex items-start justify-between gap-4">
           <div class="flex flex-col gap-2">
-            <span class="nm-kicker">NARRATIVE MEDICINE · 叙事医学手札</span>
-            <h1 class="nm-hero-title">{{ data.diseaseName || '未设定疾病' }}</h1>
+            <span class="nm-kicker">{{ t('narrative.templateText.scholar.kicker') }}</span>
+            <h1 class="nm-hero-title">{{ data.diseaseName || t('narrative.sheet.diseaseFallback') }}</h1>
           </div>
           <span class="nm-folio" aria-hidden="true">№ 01</span>
         </div>
@@ -33,17 +33,19 @@
           <span class="nm-rule-line nm-rule-line-rev" />
         </div>
 
-        <p class="nm-hero-sub">
-          以叙事之名，看见疾病中完整的人——病史、故事、对话与思辨在此交汇， 共同构成一份值得被细读的临床人文档案。
-        </p>
+        <p class="nm-hero-sub">{{ t('narrative.templateText.scholar.heroSub') }}</p>
       </header>
 
       <div class="nm-body flex items-start gap-8 lg:gap-10">
         <!-- 锚点目录：移动端隐藏，桌面端由脚本驱动跟随滚动。
              滚动容器（.nm-page / 全屏容器）自身滚动时 sticky 失效，
              故目录同时标记 data-scroll-rail，供全屏 CSS 改为随卡片滚动的 sticky 目录。 -->
-        <nav class="nm-toc hidden w-36 shrink-0 flex-col gap-1 lg:flex" data-scroll-rail="toc" aria-label="章节目录">
-          <p class="nm-toc-title">目 录</p>
+        <nav
+          class="nm-toc hidden w-36 shrink-0 flex-col gap-1 lg:flex"
+          data-scroll-rail="toc"
+          :aria-label="t('narrative.sheet.tocAria')"
+        >
+          <p class="nm-toc-title">{{ t('narrative.templateText.scholar.toc') }}</p>
           <button
             v-for="(block, index) in visibleBlocks"
             :key="block.key"
@@ -91,8 +93,8 @@
       <!-- 页脚：鎏金细线 + 双语落款 -->
       <footer class="mt-4 flex flex-col items-center gap-3 text-center">
         <span class="nm-footer-rule" aria-hidden="true" />
-        <p class="nm-footer-text">叙事医学 · 人文关怀 · 共情实践</p>
-        <p class="nm-footer-sub">NARRATIVE MEDICINE · HEALING THROUGH STORIES</p>
+        <p class="nm-footer-text">{{ t('narrative.sheet.motto') }}</p>
+        <p class="nm-footer-sub">{{ t('narrative.sheet.mottoSub') }}</p>
       </footer>
     </div>
   </article>
@@ -114,12 +116,14 @@ export const templateMeta: NarrativeTemplateMeta = {
 
 <script setup lang="ts">
 import type { NarrativeSheetData } from '~/types/narrative'
+import { toLocalizedNarrativeBlocks } from '~/utils/narrativeSections'
 import NarrativeBlockContent from '../BlockContent.vue'
 
 const props = defineProps<{ data: NarrativeSheetData }>()
+const { t } = useI18n()
 
 // 区块清单是数据契约，与模板无关；只按显示开关过滤
-const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.data.show[block.key]))
+const visibleBlocks = computed(() => toLocalizedNarrativeBlocks(t).filter((block) => props.data.show[block.key]))
 
 // 锚点目录：滚动监听当前章节，点击平滑滚动到对应区块
 const activeSection = ref('')

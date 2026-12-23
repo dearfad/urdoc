@@ -132,8 +132,13 @@ const storyStore = useStoryStore()
 const testStore = useTestStore()
 const rateStore = useRateStore()
 
+const { locale } = useI18n()
 const sourceType = ref('custom')
-const textInput = ref('你好！我是智能语音助手 XiaoAI，英文名是 SmartVoice。当前系统版本 v2.5.0，发布于 2025 年 12 月。今天天气：晴，温度 22~28°C，湿度 45%。请注意防暑降温！如需帮助，请拨打 400-888-0000 或访问 www.example.com。感谢您的使用！')
+const textInput = ref(
+  locale.value === 'en'
+    ? 'Hello! I am SmartVoice, your intelligent voice assistant. The current system version is v2.5.0, released in December 2025. Today\'s weather: sunny, 22 to 28 degrees Celsius, humidity 45%. Please stay hydrated and protect yourself from the heat. Thank you for using our service!'
+    : '你好！我是智能语音助手 XiaoAI，英文名是 SmartVoice。当前系统版本 v2.5.0，发布于 2025 年 12 月。今天天气：晴，温度 22~28°C，湿度 45%。请注意防暑降温！如需帮助，请拨打 400-888-0000 或访问 www.example.com。感谢您的使用！',
+)
 
 const sourceOptions = computed(() => [
   { label: `✏️ ${t('audio.sourceCustom')}`, value: 'custom' },

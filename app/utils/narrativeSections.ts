@@ -131,3 +131,22 @@ export const NARRATIVE_SETTING_SECTIONS: NarrativeSettingSection[] = [
     showDependsOn: 'story',
   },
 ]
+
+type Translate = (key: string) => string
+
+// 展示层按界面语言解析区块标题与说明；规范清单仍以中文键为准，供逻辑层共享
+export function toLocalizedNarrativeBlocks(t: Translate): NarrativeBlockMeta[] {
+  return NARRATIVE_BLOCKS.map((block) => ({
+    ...block,
+    label: t(`narrative.sections.${block.key}.label`),
+    hint: t(`narrative.sections.${block.key}.hint`),
+  }))
+}
+
+export function toLocalizedNarrativeSettingSections(t: Translate): NarrativeSettingSection[] {
+  return NARRATIVE_SETTING_SECTIONS.map((section) => ({
+    ...section,
+    label: t(`narrative.sections.${section.key}.label`),
+    hint: t(`narrative.settingHints.${section.key}`),
+  }))
+}

@@ -19,9 +19,9 @@
 
     <template #header>
       <UButton icon="i-mdi-alpha-r-circle" variant="ghost" to="/cstar/story" />
-      <span class="font-bold">评价</span>
+      <span class="font-bold">{{ t('rateSection.title') }}</span>
       <div class="ms-auto flex items-center gap-2">
-        <ButtonGenerate type="rate" task="generate" label="生成评估" />
+        <ButtonGenerate type="rate" task="generate" :label="t('rateSection.generate')" />
         <UPopover v-model:open="isMenuOpen" :dismissible="true" class="md:hidden" :ui="{ content: 'bg-default shadow-2xl rounded-xl ring border border-default' }">
           <UButton icon="i-lucide-ellipsis-vertical" variant="ghost" size="sm" />
           <template #content>
@@ -31,16 +31,16 @@
                 variant="ghost"
                 @click="$emit('toggleSettings')"
               >
-                {{ settingsVisible ? '关闭' : '设定' }}
+                {{ settingsVisible ? t('common.close') : t('common.settings') }}
               </UButton>
-              <ButtonCapture capture-id="component-rate-index" label="截屏" />
-              <ButtonClipboard :text="rateStore.rate.content" label="复制" />
-              <ButtonAudio :text="rateStore.rate.content" label="朗读" />
+              <ButtonCapture capture-id="component-rate-index" :label="t('common.capture')" />
+              <ButtonClipboard :text="rateStore.rate.content" :label="t('common.copy')" />
+              <ButtonAudio :text="rateStore.rate.content" :label="t('common.readAloud')" />
             </div>
           </template>
         </UPopover>
         <div class="hidden md:flex items-center gap-2">
-          <UTooltip :text="settingsVisible ? '关闭' : '设定'">
+          <UTooltip :text="settingsVisible ? t('common.close') : t('common.settings')">
             <UButton
               :icon="settingsVisible ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'"
               variant="ghost"
@@ -101,7 +101,7 @@
           size="lg"
           icon="i-lucide-pencil"
         >
-          {{ custom }}
+          {{ getCustomLabel(custom, locale) }}
         </UBadge>
       </div>
     </template>
@@ -109,6 +109,9 @@
 </template>
 
 <script setup>
+import { getCustomLabel } from '~/utils/customLabels'
+
+const { t, locale } = useI18n()
 defineProps({
   settingsVisible: { type: Boolean, default: true },
 })

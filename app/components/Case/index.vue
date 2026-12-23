@@ -10,7 +10,7 @@
   >
     <template v-if="props.showHeader" #header>
       <UButton icon="i-mdi-alpha-c-circle" variant="ghost" to="/cstar/case" />
-      <span class="font-bold">病历</span>
+      <span class="font-bold">{{ t('caseSection.title') }}</span>
       <UBadge
         v-if="verifyBadge"
         v-bind="verifyBadge.attrs"
@@ -22,7 +22,7 @@
       </UBadge>
       <div v-if="props.showActions" class="ms-auto flex items-center gap-2">
         <div v-if="viewMode === 'content'" class="flex items-center">
-          <UTooltip text="Markdown 格式">
+          <UTooltip :text="t('verifySection.markdownFormat')">
             <UButton
               icon="i-mdi-language-markdown"
               :variant="contentMode === 'markdown' ? 'soft' : 'ghost'"
@@ -30,7 +30,7 @@
               class="rounded-r-none"
             />
           </UTooltip>
-          <UTooltip text="纯文本格式">
+          <UTooltip :text="t('verifySection.plainTextFormat')">
             <UButton
               icon="i-mdi-alpha-t-box-outline"
               :variant="contentMode === 'text' ? 'soft' : 'ghost'"
@@ -52,7 +52,7 @@
           @verify="handleVerify"
         />
         <template v-if="viewMode === 'verify'">
-          <UTooltip text="关闭校验">
+          <UTooltip :text="t('verifySection.closeVerify')">
             <UButton
               icon="i-lucide-x"
               variant="ghost"
@@ -60,7 +60,7 @@
               @click="viewMode = 'content'"
             />
           </UTooltip>
-          <UTooltip text="再次校验">
+          <UTooltip :text="t('verifySection.verifyAgain')">
             <UButton
               icon="i-lucide-rotate-ccw"
               variant="ghost"
@@ -69,7 +69,7 @@
               @click="handleReverify"
             />
           </UTooltip>
-          <UTooltip v-if="!isVerifyPassed" text="自动更正">
+          <UTooltip v-if="!isVerifyPassed" :text="t('verifySection.autoFix')">
             <UButton
               icon="i-lucide-wand-sparkles"
               variant="ghost"
@@ -80,7 +80,7 @@
               @click="handleAutoFix"
             />
           </UTooltip>
-          <UTooltip text="手动更正">
+          <UTooltip :text="t('verifySection.manualFix')">
             <UButton
               icon="i-lucide-pencil"
               variant="ghost"
@@ -100,8 +100,8 @@
           <div class="bg-muted rounded-full p-5">
             <UIcon name="i-lucide-stethoscope" class="text-muted size-10" />
           </div>
-          <p class="text-muted text-center">尚未生成病历，点击下方按钮开始</p>
-          <ButtonGenerate type="case" task="generate" label="生成病例" />
+          <p class="text-muted text-center">{{ t('caseSection.empty') }}</p>
+          <ButtonGenerate type="case" task="generate" :label="t('caseSection.generate')" />
         </div>
         <div v-else>
           <EditorObject
@@ -118,7 +118,7 @@
                 name="i-lucide-loader-circle"
                 class="size-5 animate-spin"
               />
-              <span>{{ isVerifying ? '正在校验...' : '准备校验...' }}</span>
+              <span>{{ isVerifying ? t('verifySection.verifying') : t('verifySection.readyToVerify') }}</span>
             </div>
             <template v-else>
               <UChatReasoning
@@ -151,7 +151,9 @@
                       :class="conclusionBorder(section)"
                     >
                       <div class="flex items-center justify-between">
-                        <span class="text-muted text-base font-medium">校验结论</span>
+                        <span class="text-muted text-base font-medium">{{
+                          t('verifySection.conclusion')
+                        }}</span>
                         <span
                           class="text-base font-semibold"
                           :class="conclusionTextClass(section)"
@@ -207,7 +209,7 @@
           color="neutral"
           size="lg"
         >
-          {{ caseStore.case.textbook?.content?.[sourceItem.name] }}
+          {{ getBookLabel(caseStore.case.textbook?.content?.[sourceItem.name] ?? '', locale) }}
         </UBadge>
         <UBadge
           v-for="custom in caseStore.case.custom"
@@ -217,7 +219,7 @@
           size="lg"
           icon="i-lucide-pencil"
         >
-          {{ custom }}
+          {{ getCustomLabel(custom, locale) }}
         </UBadge>
       </div>
     </template>
@@ -225,7 +227,9 @@
 </template>
 
 <script setup lang="ts">
-import { CASE_HEADER_FIELDS, caseContentEntries } from '~/types/case'
+import { caseContentEntries, getCaseFieldLabel, getCaseHeaderFields } from '~/types/case'
+import { getBookLabel } from '~/utils/bookLabels'
+import { getCustomLabel } from '~/utils/customLabels'
 
 const props = defineProps({
   settingsVisible: { type: Boolean, default: true },
@@ -238,8 +242,12 @@ const props = defineProps({
 })
 defineEmits(['toggleSettings'])
 
+const { t, locale } = useI18n()
+
 const caseStore = useCaseStore()
 const stateStore = useStateStore()
+const recordStore = useRecordStore()
+const caseLanguage = computed(() => recordStore.language)
 
 const isFooterVisible = computed(() => {
   return props.showFooter !== undefined ? props.showFooter : stateStore.showCaseFooter
@@ -276,7 +284,7 @@ const isFixing = computed(() => {
 const filteredContent = computed(() => {
   const content = caseStore.case.content
   if (!content) return null
-  let entries = caseContentEntries(content)
+  let entries = caseContentEntries(content, caseLanguage.value)
   if (props.contentInclude?.length) {
     const set = new Set(props.contentInclude)
     entries = entries.filter(([k]) => set.has(k))
@@ -291,32 +299,34 @@ const filteredContent = computed(() => {
 const filteredMarkdown = computed(() => {
   if (!filteredContent.value) return ''
   return Object.entries(filteredContent.value)
-    .map(([k, v]) => `**${k}**：${v}`)
+    .map(([k, v]) => `**${getCaseFieldLabel(k, caseLanguage.value)}**：${v}`)
     .join('\n\n')
 })
 
 const textContent = computed(() => {
   const content = filteredContent.value
   if (!content) return ''
+  const isEn = caseLanguage.value === 'en-US'
 
-  const firstFields = CASE_HEADER_FIELDS
-  const firstParts = firstFields
-    .filter(k => content[k])
-    .map(k => content[k])
+  const firstFields = getCaseHeaderFields(caseLanguage.value)
+  const firstParts = firstFields.filter(k => content[k]).map(k => content[k])
 
-  let result = firstParts.join('，') + '。'
+  let result = firstParts.join(isEn ? ', ' : '，') + (isEn ? '. ' : '。')
 
-  const removeLabel = new Set(['现病史', '既往史'])
-  const excludeFields = new Set(['专科查体'])
+  const removeLabel = new Set(isEn ? ['presentIllness', 'pastHistory'] : ['现病史', '既往史'])
+  const excludeFields = new Set(isEn ? ['specialtyExam'] : ['专科查体'])
 
-  const remaining = caseContentEntries(content)
+  const remaining = caseContentEntries(content, caseLanguage.value)
     .filter(([k]) => !firstFields.includes(k))
     .filter(([k]) => !excludeFields.has(k))
-    .filter(([, v]) => v && v !== '无')
+    .filter(([, v]) => v && v !== '无' && v !== 'None' && v !== 'none')
     .map(([k, v]) => {
-      const value = v.endsWith('。') ? v : v + '。'
+      const value = isEn
+        ? (v.endsWith('.') ? v : `${v}.`)
+        : (v.endsWith('。') ? v : `${v}。`)
       if (removeLabel.has(k)) return value
-      return `${k} ${value}`
+      const label = getCaseFieldLabel(k, caseLanguage.value)
+      return isEn ? `${label}: ${value}` : `${label} ${value}`
     })
 
   if (remaining.length > 0) {
@@ -335,24 +345,24 @@ const verifyBadge = computed(() => {
   const spin = { icon: 'i-lucide-loader-circle', color: 'info' as const, variant: 'soft' as const }
 
   if (ct === 'case' && busy) {
-    return { label: '生成中', attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
+    return { label: t('verifySection.generating'), attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
   }
   if (ct === 'case-verify' && busy) {
-    return { label: '校验中', attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
+    return { label: t('verifySection.verifyingBadge'), attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
   }
   if (ct === 'case-fix' && busy) {
-    return { label: '修改中', attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
+    return { label: t('verifySection.fixing'), attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
   }
 
   if (!caseStore.case?.content) return null
 
   if (!caseStore.verifyResult) {
-    return { label: '未校验', attrs: { color: 'neutral' as const, variant: 'soft' as const } }
+    return { label: t('verifySection.notVerified'), attrs: { color: 'neutral' as const, variant: 'soft' as const } }
   }
   if (isVerifyPassed.value) {
-    return { label: '已校验', attrs: { color: 'success' as const, variant: 'soft' as const } }
+    return { label: t('verifySection.verified'), attrs: { color: 'success' as const, variant: 'soft' as const } }
   }
-  return { label: '未通过', attrs: { color: 'warning' as const, variant: 'soft' as const } }
+  return { label: t('verifySection.notPassed'), attrs: { color: 'warning' as const, variant: 'soft' as const } }
 })
 const viewMode = ref('content')
 
@@ -363,9 +373,9 @@ interface VerifySection {
 }
 
 function detectSectionType(heading: string): VerifySection['type'] {
-  if (/逐项分析/.test(heading)) return 'analysis'
-  if (/问题汇总/.test(heading)) return 'issues'
-  if (/校验结论/.test(heading)) return 'conclusion'
+  if (/逐项分析|itemized analysis|detailed analysis/i.test(heading)) return 'analysis'
+  if (/问题汇总|issue summary|issues found/i.test(heading)) return 'issues'
+  if (/校验结论|verification conclusion|conclusion/i.test(heading)) return 'conclusion'
   return 'analysis'
 }
 
@@ -414,9 +424,9 @@ function cleanHeading(heading: string): string {
   const text = heading.replace(/[\u{1F000}-\u{1FFFF}]/gu, '').trim()
   if (/^[一二三]、/.test(text)) return text
   const labels: Record<string, string> = {
-    analysis: '一、逐项分析',
-    issues: '二、问题汇总',
-    conclusion: '三、校验结论',
+    analysis: t('verifySection.headingAnalysis'),
+    issues: t('verifySection.headingIssues'),
+    conclusion: t('verifySection.headingConclusion'),
   }
   return labels[detectSectionType(text)] || text
 }
@@ -426,26 +436,30 @@ function getConclusionText(section: VerifySection): string {
   return match?.[1]?.trim() ?? ''
 }
 
+function isPassedText(text: string): boolean {
+  return /^(通过|pass)$/i.test(text)
+}
+
 function conclusionBorder(section: VerifySection): string {
   const text = getConclusionText(section)
-  if (text === '通过') return 'border-l-success'
-  if (text === '需修改') return 'border-l-warning'
-  if (text === '不通过') return 'border-l-error'
+  if (isPassedText(text)) return 'border-l-success'
+  if (/^(需修改|needs? (revision|modification)|revision needed)$/i.test(text)) return 'border-l-warning'
+  if (/^(不通过|fail|rejected)$/i.test(text)) return 'border-l-error'
   return 'border-l-default'
 }
 
 function conclusionTextClass(section: VerifySection): string {
   const text = getConclusionText(section)
-  if (text === '通过') return 'text-success'
-  if (text === '需修改') return 'text-warning'
-  if (text === '不通过') return 'text-error'
+  if (isPassedText(text)) return 'text-success'
+  if (/^(需修改|needs? (revision|modification)|revision needed)$/i.test(text)) return 'text-warning'
+  if (/^(不通过|fail|rejected)$/i.test(text)) return 'text-error'
   return 'text-default'
 }
 
 const isVerifyPassed = computed(() => {
   const conclusionSection = parsedVerifySections.value.find(s => s.type === 'conclusion')
   if (!conclusionSection) return false
-  return getConclusionText(conclusionSection) === '通过'
+  return isPassedText(getConclusionText(conclusionSection))
 })
 
 watch(

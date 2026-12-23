@@ -7,7 +7,7 @@
     id="nm-sheet"
     class="ns-sheet relative mx-auto flex w-full max-w-4xl flex-col overflow-hidden"
     data-nm-template="film"
-    aria-label="叙事医学界面（深色胶片模板）"
+    :aria-label="t('narrative.templateText.film.ariaLabel')"
   >
     <!-- 胶片颗粒噪点层 -->
     <div class="ns-grain pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -23,8 +23,8 @@
           <div class="ns-slate-main">
             <p class="ns-kicker">NARRATIVE MEDICINE</p>
             <h1 v-if="data.diseaseName" class="ns-title">{{ data.diseaseName }}</h1>
-            <p class="ns-title-fallback" v-else>未设定疾病</p>
-            <p class="ns-nameplate">叙事医学 · 暗房手记</p>
+            <p class="ns-title-fallback" v-else>{{ t('narrative.sheet.diseaseFallback') }}</p>
+            <p class="ns-nameplate">{{ t('narrative.templateText.film.nameplate') }}</p>
           </div>
           <div class="ns-slate-perf flex items-center justify-between" aria-hidden="true">
             <span v-for="i in 12" :key="i" class="ns-perf-hole" />
@@ -73,8 +73,8 @@
         <div class="ns-foot-perf flex items-center justify-center gap-1.5" aria-hidden="true">
           <span v-for="i in 20" :key="i" class="ns-perf-hole ns-perf-hole-sm" />
         </div>
-        <p class="ns-foot-text">叙事医学 · 人文关怀 · 共情实践</p>
-        <p class="ns-foot-sub">每一段病史，都值得被完整显影</p>
+        <p class="ns-foot-text">{{ t('narrative.sheet.motto') }}</p>
+        <p class="ns-foot-sub">{{ t('narrative.templateText.film.footSub') }}</p>
       </footer>
     </div>
   </article>
@@ -96,12 +96,14 @@ export const templateMeta: NarrativeTemplateMeta = {
 
 <script setup lang="ts">
 import type { NarrativeSheetData } from '~/types/narrative'
+import { toLocalizedNarrativeBlocks } from '~/utils/narrativeSections'
 import NarrativeBlockContent from '../BlockContent.vue'
 
 const props = defineProps<{ data: NarrativeSheetData }>()
+const { t } = useI18n()
 
 // 区块清单是数据契约，与模板无关；这里只按显示开关过滤
-const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.data.show[block.key]))
+const visibleBlocks = computed(() => toLocalizedNarrativeBlocks(t).filter((block) => props.data.show[block.key]))
 </script>
 
 <style scoped>

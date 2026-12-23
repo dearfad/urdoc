@@ -1,6 +1,8 @@
 import { isReasoningUIPart, isTextUIPart } from 'ai'
+import type { RecordLanguage } from '~/types/admin'
+import { waitForChatReady } from '~/utils/chatReady'
 import { safeParseJson } from '~/utils/json'
-import { caseContentEntries, orderCaseContent } from '~/types/case'
+import { caseContentEntries, getCaseFieldLabel, orderCaseContent, type CaseContent } from '~/types/case'
 
 const VERSION = '2026-05-31'
 
@@ -26,7 +28,7 @@ export const useCaseStore = defineStore('case', () => {
     () => lastParts.value,
     (parts) => {
       try {
-        if (!['case', 'case-verify', 'case-fix'].includes(currentType.value)) return
+        if (!['case', 'case-verify', 'case-fix', 'case-translate'].includes(currentType.value)) return
         if (!parts.length) return
         if (lastMessageRole.value !== 'assistant') return
         for (const part of parts) {
@@ -53,7 +55,7 @@ export const useCaseStore = defineStore('case', () => {
           nextTick(() => verify())
         }
       } else if (currentType.value === 'case-verify' && stateStore.autoFix) {
-        if (verifyResult.value && !/\*\*通过\*\*/.test(verifyResult.value)) {
+        if (verifyResult.value && !/\*\*(通过|Pass)\*\*/i.test(verifyResult.value)) {
           if (!_hasAutoFixed) {
             _hasAutoFixed = true
             nextTick(() => fix())
@@ -90,7 +92,7 @@ export const useCaseStore = defineStore('case', () => {
     if (isTextUIPart(part) && part.text?.trim()) {
       const parsed = safeParseJson(part.text)
       if (parsed !== null) {
-        case_.value.content = orderCaseContent(parsed)
+        case_.value.content = orderCaseContent(parsed, useRecordStore().language)
       }
     }
   }
@@ -179,17 +181,51 @@ export const useCaseStore = defineStore('case', () => {
     })
   }
 
+  // 将已有病例翻译为目标语言，流式写回 case.content 并等待结束
+  async function translate(source: CaseContent | null | undefined, target: RecordLanguage) {
+    if (!source || typeof source !== 'object' || !Object.keys(source).length) return
+    reset()
+    useRecordStore().language = target
+    const instructions = await usePromptStore().getEffectivePrompt('case', 'translate')
+    const model = useModelStore().activeModels.chat
+    const reasoning = useStateStore().case.reasoning
+    send(`<input>\n${JSON.stringify(source, null, 2)}\n</input>`, {
+      type: 'case-translate',
+      task: 'translate',
+      model,
+      reasoning,
+      instructions,
+      providerOptions: useProviderStore().getProviderOptions(model.provider, reasoning),
+    })
+    await waitForChatReady(status)
+  }
+
   const markdown = computed(() => {
     if (!case_.value.content) return ''
     if (typeof case_.value.content === 'string') return ''
     try {
-      return caseContentEntries(case_.value.content)
-        .map(([key, value]) => `**${key}**：${value}`)
+      const language = useRecordStore().language
+      return caseContentEntries(case_.value.content, language)
+        .map(([key, value]) => `**${getCaseFieldLabel(key, language)}**：${value}`)
         .join('\n\n')
     } catch {
       return ''
     }
   })
 
-  return { version, case: case_, markdown, reset, handlePart, status, generate, verify, verifyResult, verifyReasoning, fix, currentType }
+  return {
+    version,
+    case: case_,
+    markdown,
+    reset,
+    handlePart,
+    status,
+    generate,
+    verify,
+    verifyResult,
+    verifyReasoning,
+    fix,
+    translate,
+    currentType,
+  }
 })

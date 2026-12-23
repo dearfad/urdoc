@@ -7,7 +7,7 @@
     id="nm-sheet"
     class="nm-sheet nm-danshu relative mx-auto flex w-full max-w-4xl flex-col"
     data-nm-template="vermilion"
-    aria-label="叙事医学界面"
+    :aria-label="t('narrative.sheet.ariaLabel')"
   >
     <!-- ========== 开篇：丹书题额 ========== -->
     <header class="nm-ds-hero">
@@ -15,28 +15,27 @@
       <div class="nm-ds-hero-inner relative">
         <!-- 顶栏：刊名 + 期号 -->
         <div class="nm-ds-hero-top">
-          <p class="nm-ds-wordmark">叙事医学</p>
-          <p class="nm-ds-hero-meta">NARRATIVE MEDICINE · 丹书特辑</p>
+          <p class="nm-ds-wordmark">{{ t('narrative.templateText.vermilion.wordmark') }}</p>
+          <p class="nm-ds-hero-meta">{{ t('narrative.templateText.vermilion.heroMeta') }}</p>
         </div>
 
         <!-- 主体：右侧「丹书」题额 + 左侧竖排疾病名 -->
         <div class="nm-ds-hero-main">
           <div class="nm-ds-title-col">
             <p class="nm-ds-kicker">HUMANITIES IN CLINICAL PRACTICE</p>
-            <h1 class="nm-ds-title">{{ data.diseaseName || '未设定疾病' }}</h1>
-            <p class="nm-ds-sub">以叙事之名，看见疾病中完整的人</p>
+            <h1 class="nm-ds-title">{{ data.diseaseName || t('narrative.sheet.diseaseFallback') }}</h1>
+            <p class="nm-ds-sub">{{ t('narrative.templateText.vermilion.sub') }}</p>
           </div>
           <div class="nm-ds-plaque" aria-hidden="true">
-            <span class="nm-ds-plaque-char">丹</span>
-            <span class="nm-ds-plaque-char">书</span>
-            <span class="nm-ds-plaque-seal">叙事医学</span>
+            <span v-for="char in plaqueChars" :key="char" class="nm-ds-plaque-char">{{ char }}</span>
+            <span class="nm-ds-plaque-seal">{{ t('narrative.templateText.vermilion.seal') }}</span>
           </div>
         </div>
 
         <!-- 底栏：金线 + 版本行 -->
         <div class="nm-ds-hero-bottom">
           <span class="nm-ds-hero-rule" aria-hidden="true" />
-          <p class="nm-ds-hero-edition">人文临床特辑 · MMXXVI</p>
+          <p class="nm-ds-hero-edition">{{ t('narrative.templateText.vermilion.edition') }}</p>
         </div>
       </div>
     </header>
@@ -44,7 +43,7 @@
     <!-- ========== 正文：目录轨 + 章节流 ========== -->
     <div class="nm-ds-body">
       <!-- 桌面端竖排目录轨：随滚动高亮当前章节 -->
-      <nav class="nm-ds-rail hidden lg:flex" aria-label="章节目录">
+      <nav class="nm-ds-rail hidden lg:flex" :aria-label="t('narrative.sheet.tocAria')">
         <span class="nm-ds-rail-line" aria-hidden="true" />
         <button
           v-for="block in visibleBlocks"
@@ -57,7 +56,7 @@
           <span class="nm-ds-rail-num">{{ sectionIndex[block.key] }}</span>
           <span class="nm-ds-rail-label">{{ block.label }}</span>
         </button>
-        <span class="nm-ds-rail-end" aria-hidden="true">終</span>
+        <span class="nm-ds-rail-end" aria-hidden="true">{{ t('narrative.templateText.vermilion.railEnd') }}</span>
       </nav>
 
       <!-- 章节流 -->
@@ -67,10 +66,10 @@
           <header class="nm-ds-head">
             <span class="nm-ds-head-num" aria-hidden="true">{{ sectionIndex.case }}</span>
             <div class="nm-ds-head-text">
-              <h2 class="nm-ds-head-title">病例</h2>
-              <p class="nm-ds-head-hint">病史、主诉与临床信息</p>
+              <h2 class="nm-ds-head-title">{{ caseBlock.label }}</h2>
+              <p class="nm-ds-head-hint">{{ caseBlock.hint }}</p>
             </div>
-            <span class="nm-ds-head-badge">CASE</span>
+            <span class="nm-ds-head-badge">{{ caseBlock.badge }}</span>
           </header>
 
           <div class="nm-ds-case">
@@ -84,7 +83,7 @@
 
             <!-- 主诉导语 -->
             <div v-if="caseChiefComplaint" class="nm-ds-complaint">
-              <p class="nm-ds-complaint-label">主诉</p>
+              <p class="nm-ds-complaint-label">{{ chiefComplaintLabel }}</p>
               <p class="nm-ds-complaint-text">{{ caseChiefComplaint }}</p>
             </div>
 
@@ -93,7 +92,7 @@
               <div class="nm-ds-avatar relative aspect-square w-full overflow-hidden">
                 <img
                   :src="data.avatarSrc"
-                  :alt="`${data.patientName}头像`"
+                  :alt="t('narrative.sheet.avatarAlt', { name: data.patientName })"
                   width="1024"
                   height="1024"
                   class="h-full w-full object-cover"
@@ -105,7 +104,7 @@
                     class="nm-ds-avatar-mask absolute inset-0 z-10 flex flex-col items-center justify-center gap-2"
                   >
                     <UIcon name="i-lucide-loader-circle" class="animate-spin text-2xl" />
-                    <span class="text-xs font-medium">头像生成中</span>
+                    <span class="text-xs font-medium">{{ t('narrative.sheet.avatarGenerating') }}</span>
                   </div>
                 </Transition>
               </div>
@@ -153,13 +152,10 @@
     <footer class="nm-ds-footer">
       <div class="nm-ds-footer-inner">
         <div class="nm-ds-seal" aria-hidden="true">
-          <span class="nm-ds-seal-char">叙</span>
-          <span class="nm-ds-seal-char">事</span>
-          <span class="nm-ds-seal-char">医</span>
-          <span class="nm-ds-seal-char">学</span>
+          <span v-for="char in sealChars" :key="char" class="nm-ds-seal-char">{{ char }}</span>
         </div>
-        <p class="nm-ds-footer-text">叙事医学 · 人文关怀 · 共情实践</p>
-        <p class="nm-ds-footer-sub">NARRATIVE MEDICINE · HEALING THROUGH STORIES · MMXXVI</p>
+        <p class="nm-ds-footer-text">{{ t('narrative.sheet.motto') }}</p>
+        <p class="nm-ds-footer-sub">{{ t('narrative.sheet.mottoSub') }} · MMXXVI</p>
       </div>
     </footer>
   </article>
@@ -181,25 +177,39 @@ export const templateMeta: NarrativeTemplateMeta = {
 
 <script setup lang="ts">
 import type { NarrativeSectionKey, NarrativeSheetData } from '~/types/narrative'
+import { getChiefComplaintLabel } from '~/types/case'
+import { toLocalizedNarrativeBlocks } from '~/utils/narrativeSections'
 import NarrativeBlockContent from '../BlockContent.vue'
 
 const props = defineProps<{ data: NarrativeSheetData }>()
+const { t } = useI18n()
+const caseStore = useCaseStore()
+const recordStore = useRecordStore()
+
+const blocks = computed(() => toLocalizedNarrativeBlocks(t))
+const caseBlock = computed(() => blocks.value.find((block) => block.key === 'case')!)
+const chiefComplaintLabel = computed(() => getChiefComplaintLabel(caseStore.case.content, recordStore.language))
+const plaqueChars = computed(() => Array.from(t('narrative.templateText.vermilion.plaque')))
+const sealChars = computed(() => Array.from(t('narrative.templateText.vermilion.seal')))
 
 // 病例单独呈现；其余区块按显示开关过滤
 const storyBlocks = computed(() =>
-  NARRATIVE_BLOCKS.filter((block) => block.key !== 'case' && props.data.show[block.key]),
+  blocks.value.filter((block) => block.key !== 'case' && props.data.show[block.key]),
 )
 
 // 目录轨与编号使用：病例（若显示）+ 其余可见区块，与章节流的实际渲染顺序一致
 const visibleBlocks = computed(() => {
-  const caseBlock = NARRATIVE_BLOCKS.find((block) => block.key === 'case')
-  const blocks = caseBlock && props.data.show.case ? [caseBlock] : []
+  const blocks = props.data.show.case ? [caseBlock.value] : []
   return blocks.concat(storyBlocks.value)
 })
 
 // 病例头部字段拆分：姓名 / 性别 / 年龄进签条，主诉进导语，其余进档案行
-const caseIdentity = computed(() => props.data.caseHeaders.filter(([field]) => field !== '主诉'))
-const caseChiefComplaint = computed(() => props.data.caseHeaders.find(([field]) => field === '主诉')?.[1] ?? '')
+const caseIdentity = computed(() =>
+  props.data.caseHeaders.filter(([field]) => field !== chiefComplaintLabel.value),
+)
+const caseChiefComplaint = computed(
+  () => props.data.caseHeaders.find(([field]) => field === chiefComplaintLabel.value)?.[1] ?? '',
+)
 const caseDossier = computed(() => props.data.caseOthers)
 
 // 统一编号：按实际显示的区块顺序分配 01、02、03……

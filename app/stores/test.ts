@@ -1,4 +1,7 @@
 import { DefaultChatTransport, isReasoningUIPart, isTextUIPart } from 'ai'
+import type { RecordLanguage } from '~/types/admin'
+import { getTestFields } from '~/types/test'
+import { waitForChatReady } from '~/utils/chatReady'
 import { safeParseJson } from '~/utils/json'
 import { Chat } from '@ai-sdk/vue'
 
@@ -129,11 +132,12 @@ export const useTestStore = defineStore('test', () => {
     if (!questions || typeof questions !== 'object') return
 
     const entries = Object.entries(questions) as [string, any][]
+    const answerKey = getTestFields(useRecordStore().language).answer
     let correct = 0
     const total = entries.length
     for (const [key, q] of entries) {
       const userAns = test.value.userAnswers?.[key]
-      if (userAns && q.答案 && userAns === q.答案) {
+      if (userAns && q[answerKey] && userAns === q[answerKey]) {
         correct++
       }
     }
@@ -147,5 +151,47 @@ export const useTestStore = defineStore('test', () => {
     test.value.score = null
   }
 
-  return { version, test, reset, prepare, handlePart, status, generate, setUserAnswer, submitTest, resetTest }
+  // 将已有试题翻译为目标语言，流式写回 content，并清空与旧题键绑定的作答状态
+  async function translate(source: unknown, target: RecordLanguage) {
+    if (!source) return
+    const text = typeof source === 'string' ? source : JSON.stringify(source, null, 2)
+    if (!text.trim()) return
+    useRecordStore().language = target
+    const instructions = await usePromptStore().getEffectivePrompt('test', 'translate')
+    const model = useModelStore().activeModels.chat
+    const reasoning = useStateStore().test.reasoning
+    if (chat.status === 'error') chat.clearError()
+    chat.stop()
+    chat.messages = []
+    chat.sendMessage(
+      { text: `<input>\n${text}\n</input>` },
+      {
+        body: {
+          model,
+          reasoning,
+          type: 'test',
+          task: 'translate',
+          instructions,
+          providerOptions: useProviderStore().getProviderOptions(model.provider, reasoning),
+          template: getChatTemplate(model),
+        },
+      },
+    )
+    await waitForChatReady(status)
+    resetTest()
+  }
+
+  return {
+    version,
+    test,
+    reset,
+    prepare,
+    handlePart,
+    status,
+    generate,
+    translate,
+    setUserAnswer,
+    submitTest,
+    resetTest,
+  }
 })

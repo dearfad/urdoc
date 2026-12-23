@@ -10,9 +10,9 @@
   >
     <template #header>
       <UButton icon="i-mdi-alpha-t-circle" variant="ghost" to="/cstar/test" />
-      <span class="font-bold">考核理论</span>
+      <span class="font-bold">{{ t('testSection.title') }}</span>
       <div class="ms-auto flex items-center gap-2">
-        <ButtonGenerate type="test" task="generate" label="生成考核" />
+        <ButtonGenerate type="test" task="generate" :label="t('testSection.generate')" />
         <UPopover v-model:open="isMenuOpen" :dismissible="true" class="md:hidden" :ui="{ content: 'bg-default shadow-2xl rounded-xl ring border border-default' }">
           <UButton icon="i-lucide-ellipsis-vertical" variant="ghost" size="sm" />
           <template #content>
@@ -22,15 +22,15 @@
                 variant="ghost"
                 @click="$emit('toggleSettings')"
               >
-                {{ settingsVisible ? '关闭' : '设定' }}
+                {{ settingsVisible ? t('common.close') : t('common.settings') }}
               </UButton>
-              <ButtonCapture capture-id="component-test-index" label="截屏" />
-              <ButtonAudio :text="audioText" label="朗读" />
+              <ButtonCapture capture-id="component-test-index" :label="t('common.capture')" />
+              <ButtonAudio :text="audioText" :label="t('common.readAloud')" />
             </div>
           </template>
         </UPopover>
         <div class="hidden md:flex items-center gap-2">
-          <UTooltip :text="settingsVisible ? '关闭' : '设定'">
+          <UTooltip :text="settingsVisible ? t('common.close') : t('common.settings')">
             <UButton
               :icon="settingsVisible ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'"
               variant="ghost"
@@ -76,7 +76,7 @@
                     v-if="testStore.test.submitted && label === q.correctAnswer"
                     class="shrink-0 text-sm text-[var(--ui-success)]"
                   >
-                    正确答案
+                    {{ t('quiz.correctAnswer') }}
                   </span>
                   <span
                     v-else-if="
@@ -86,7 +86,7 @@
                     "
                     class="shrink-0 text-sm text-[var(--ui-error)]"
                   >
-                    你的答案
+                    {{ t('quiz.yourAnswer') }}
                   </span>
                 </div>
               </UButton>
@@ -101,14 +101,18 @@
               :disabled="isSubmittingDisabled"
               @click="testStore.submitTest()"
             >
-              提交答案
+              {{ t('quiz.submit') }}
             </UButton>
           </div>
 
           <div v-else class="border-default bg-elevated flex flex-col items-center gap-3 rounded-xl border p-6">
             <div :class="scoreClass" class="text-5xl font-bold">{{ testStore.test.score }}%</div>
-            <div class="text-[var(--ui-text-muted)]">{{ correctCount }} / {{ totalCount }} 题正确</div>
-            <UButton variant="soft" color="neutral" @click="testStore.resetTest()"> 重新答题 </UButton>
+            <div class="text-[var(--ui-text-muted)]">
+              {{ t('quiz.correctCount', { correct: correctCount, total: totalCount }) }}
+            </div>
+            <UButton variant="soft" color="neutral" @click="testStore.resetTest()">
+              {{ t('quiz.retry') }}
+            </UButton>
           </div>
         </div>
 
@@ -116,7 +120,7 @@
           v-if="!questions.length && !stateStore.test.isReasoning"
           class="flex flex-1 items-center justify-center text-[var(--ui-text-muted)]"
         >
-          点击「生成考核」开始答题
+          {{ t('testSection.empty') }}
         </div>
       </ClientOnly>
     </template>
@@ -131,7 +135,7 @@
           size="lg"
           icon="i-lucide-pencil"
         >
-          {{ custom }}
+          {{ getCustomLabel(custom, locale) }}
         </UBadge>
       </div>
     </template>
@@ -139,7 +143,10 @@
 </template>
 
 <script setup>
-import { parse } from 'partial-json'
+import { parseTestQuestions } from '~/types/test'
+import { getCustomLabel } from '~/utils/customLabels'
+
+const { t, locale } = useI18n()
 defineProps({
   settingsVisible: { type: Boolean, default: true },
 })
@@ -147,20 +154,9 @@ defineEmits(['toggleSettings'])
 const isMenuOpen = ref(false)
 const testStore = useTestStore()
 const stateStore = useStateStore()
+const recordStore = useRecordStore()
 
-const questions = computed(() => {
-  if (!testStore.test?.content) return []
-  const raw = typeof testStore.test.content === 'string' ? parse(testStore.test.content) : testStore.test.content
-  if (!raw || typeof raw !== 'object') return []
-  return Object.entries(raw)
-    .filter(([_, v]) => v && v.问题 && v.选项 && v.答案)
-    .map(([key, value]) => ({
-      key,
-      question: value.问题,
-      options: value.选项,
-      correctAnswer: value.答案,
-    }))
-})
+const questions = computed(() => parseTestQuestions(testStore.test.content, recordStore.language))
 
 const correctCount = computed(() => {
   if (!testStore.test.userAnswers) return 0
@@ -185,12 +181,16 @@ const scoreClass = computed(() => {
 
 const audioText = computed(() => {
   if (!questions.value.length) return ''
+  // 朗读文本跟随记录内容语言，与 Case 卡片的纯文本输出保持一致
+  const isEn = recordStore.language === 'en-US'
   return questions.value
     .map((q) => {
       const opts = Object.entries(q.options)
         .map(([k, v]) => `${k}. ${v}`)
-        .join('、')
-      return `${q.key}：${q.question}，选项：${opts}。`
+        .join(isEn ? ', ' : '、')
+      return isEn
+        ? `${q.key}: ${q.question}. Options: ${opts}.`
+        : `${q.key}：${q.question}，选项：${opts}。`
     })
     .join('')
 })

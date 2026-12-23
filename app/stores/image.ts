@@ -2,6 +2,7 @@ import { DefaultChatTransport, isTextUIPart } from 'ai'
 import { Chat } from '@ai-sdk/vue'
 import { useI18n } from 'vue-i18n'
 import type { ContextSectionInput } from '~/utils/context'
+import { getPromptLanguage, resolveRecordLanguage } from '~/utils/locale'
 import { revokeObjectUrl } from '~/utils/image'
 import { safeParseJson } from '~/utils/json'
 
@@ -34,37 +35,14 @@ function parseIllustrationScenes(text: string): string[] {
   return scenes.slice(0, SCENE_COUNT)
 }
 
-// 界面语言到提示词输出语言的映射：zh→中文、en→English，其他语言交由模型按模板规则推断
-const PROMPT_LANGUAGE_BY_LOCALE: Record<string, string> = {
-  zh: '中文',
-  en: 'English',
-}
-
 // 界面语言到患者人种的映射，人种描述需与提示词输出语言一致
-const ETHNICITY_BY_LOCALE: Record<string, string> = {
-  zh: '中国人',
-  en: 'American',
+const ETHNICITY_BY_LANGUAGE: Record<string, string> = {
+  'zh-CN': '中国人',
+  'en-US': 'American',
 }
 
-function resolvePromptLanguage(locale: string): string {
-  return PROMPT_LANGUAGE_BY_LOCALE[locale] ?? locale
-}
-
-function resolveEthnicity(locale: string): string {
-  return ETHNICITY_BY_LOCALE[locale] ?? '该语言对应地区的典型人种'
-}
-
-// store 的 action 脱离组件 setup，优先用 useI18n，取不到时再尝试 nuxtApp，最终回退中文
-function resolveLocale(): string {
-  try {
-    return useI18n().locale.value
-  } catch {
-    try {
-      return (useNuxtApp() as any).$i18n?.locale?.value ?? 'zh'
-    } catch {
-      return 'zh'
-    }
-  }
+function resolveEthnicity(language: string): string {
+  return ETHNICITY_BY_LANGUAGE[language] ?? '该语言对应地区的典型人种'
 }
 
 // store action 中安全读取 i18n 文案，取不到时回退中文
@@ -77,15 +55,15 @@ function translateImage(key: string, fallback: string): string {
   }
 }
 
-// 仅头像任务需要按界面语言注入输出语言与人种约束；追加在公共上下文指令之后，不影响其他任务
+// 仅头像任务需要额外注入人种约束；输出语言已由公共 getLanguageDirective 统一注入
 function buildFaceInstructions(baseInstructions: string): string {
-  const locale = resolveLocale()
-  const promptLanguage = resolvePromptLanguage(locale)
-  const ethnicity = resolveEthnicity(locale)
+  const language = resolveRecordLanguage()
+  const promptLanguage = getPromptLanguage(language)
+  const ethnicity = resolveEthnicity(language)
   const runtime = [
     '## 语言与人种约束（本次生成必须遵守）',
-    `当前界面语言：${locale}`,
-    `提示词输出语言：${promptLanguage}。请用该语言输出提示词，覆盖基础提示词中任何关于短语语言的规定；人种与各维度描述均使用该语言，不要中英混杂。`,
+    `当前界面语言：${language}`,
+    `提示词输出语言：${promptLanguage}。人种与各维度描述均使用该语言，不要中英混杂。`,
     `患者人种：${ethnicity}。请依据基础提示词的语言与人种规则，将该人种自然融入「主体身份」维度描述。`,
   ].join('\n')
   return `${baseInstructions}\n\n${runtime}`

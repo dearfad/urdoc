@@ -457,7 +457,7 @@ async function handleKeepalivePing() {
 const recordsCount = ref(0)
 onMounted(async () => {
   try {
-    const res = await $fetch<{ records: unknown[] }>('/api/records')
+    const res = await $fetch<{ records: unknown[] }>('/api/admin/records')
     recordsCount.value = res.records.length
   } catch {
     recordsCount.value = 0

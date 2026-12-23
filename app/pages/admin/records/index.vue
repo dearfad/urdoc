@@ -85,6 +85,7 @@
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.story') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.test') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.avatar') }}</th>
+                      <th class="px-3 py-3 font-medium">{{ t('admin.records.language') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.public') }}</th>
                       <th class="px-3 py-3 text-right font-medium">{{ t('admin.records.actions') }}</th>
                     </tr>
@@ -119,6 +120,13 @@
                           :color="record.hasAvatar ? 'success' : 'neutral'"
                           variant="subtle"
                           size="xs"
+                        />
+                      </td>
+                      <td class="px-3 py-3">
+                        <RecordLanguageSelect
+                          :record-id="record.id"
+                          :language="record.language"
+                          @updated="(language) => updateRecordLanguage(record.id, language)"
                         />
                       </td>
                       <td class="px-3 py-3">
@@ -158,10 +166,10 @@
                       </td>
                     </tr>
                     <tr v-if="!records.length && !pending">
-                      <td colspan="7" class="text-muted px-5 py-10 text-center">{{ t('admin.records.empty') }}</td>
+                      <td colspan="8" class="text-muted px-5 py-10 text-center">{{ t('admin.records.empty') }}</td>
                     </tr>
                     <tr v-if="pending">
-                      <td colspan="7" class="px-5 py-10 text-center">
+                      <td colspan="8" class="px-5 py-10 text-center">
                         <Icon name="i-lucide-loader-circle" class="text-muted mx-auto size-5 animate-spin" />
                       </td>
                     </tr>
@@ -193,7 +201,16 @@
                     size="sm"
                   />
                 </div>
-                <div class="mt-3 flex items-center">
+                <div class="mt-3 flex flex-wrap items-center gap-3">
+                  <div class="flex min-h-11 items-center gap-2">
+                    <span class="text-muted text-sm">{{ t('admin.records.language') }}</span>
+                    <RecordLanguageSelect
+                      :record-id="record.id"
+                      :language="record.language"
+                      size="lg"
+                      @updated="(language) => updateRecordLanguage(record.id, language)"
+                    />
+                  </div>
                   <USwitch
                     :model-value="record.public"
                     :label="t('admin.records.public')"
@@ -269,8 +286,9 @@
 
 <script lang="ts" setup>
 import type { BreadcrumbItem, DropdownMenuItem } from '@nuxt/ui'
-import type { AdminRecord } from '~/types/admin'
+import type { AdminRecord, RecordLanguage } from '~/types/admin'
 import { getAdminErrorMessage } from '~/composables/useAdminEditor'
+import RecordLanguageSelect from './RecordLanguageSelect.vue'
 
 definePageMeta({
   title: '保存记录',
@@ -317,6 +335,7 @@ const records = computed<AdminRecordRow[]>(() =>
       id: record.id,
       data: record.data ?? {},
       public: record.public,
+      language: record.language,
       hasCase: hasContent(payload.case?.content),
       hasStory: hasContent(payload.story?.content),
       hasTest: hasContent(payload.test?.content),
@@ -407,6 +426,13 @@ async function togglePublic(record: AdminRecordRow, value: boolean) {
     const next = new Set(togglingIds.value)
     next.delete(record.id)
     togglingIds.value = next
+  }
+}
+
+// 语言由 RecordLanguageSelect 保存成功后回调，同步 useFetch 缓存以触发列表重渲染
+function updateRecordLanguage(id: number, language: RecordLanguage) {
+  data.value = {
+    records: (data.value?.records ?? []).map((item) => (item.id === id ? { ...item, language } : item)),
   }
 }
 

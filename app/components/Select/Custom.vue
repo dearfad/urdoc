@@ -27,7 +27,7 @@ const props = defineProps({
   scene: { type: String, required: true },
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 
 const stateStore = useStateStore()
 const selectedItems = ref<string[]>([])
@@ -38,16 +38,19 @@ const sceneState = computed(() => {
 })
 
 const customTags = computed({
-  get: () => sceneState.value.custom,
-  set: (val) => { sceneState.value.custom = val },
+  get: () => sceneState.value.custom.map((item) => getCustomLabel(item, locale.value)),
+  set: (val) => {
+    sceneState.value.custom = val.map((item) => getCustomKey(item, locale.value))
+  },
 })
 
-const customItems = computed(() => getCustomItems(props.scene))
+const customItems = computed(() => toLocalizedCustomItems(getCustomItems(props.scene), locale.value))
 
 function addSelectedItems() {
   selectedItems.value.forEach((item) => {
-    if (!customTags.value.includes(item)) {
-      customTags.value.push(item)
+    const canonical = getCustomKey(item, locale.value)
+    if (!sceneState.value.custom.includes(canonical)) {
+      sceneState.value.custom.push(canonical)
     }
   })
   selectedItems.value = []

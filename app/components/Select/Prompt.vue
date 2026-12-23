@@ -74,13 +74,14 @@
 </template>
 
 <script lang="ts" setup>
-import { getAvailablePrompts, getPrompt } from '~/utils/prompts'
+import { getAvailablePrompts } from '~/utils/prompts'
 
 const props = defineProps({
   scene: { type: String, required: true },
 })
 
 const { t } = useI18n()
+const { locale } = useI18n()
 
 const promptStore = usePromptStore()
 
@@ -88,6 +89,7 @@ const taskLabels = computed<Record<string, string>>(() => ({
   generate: t('common.generate'),
   verify: t('common.verify'),
   fix: t('common.fix'),
+  translate: t('common.translate'),
   prompt: t('common.prompt'),
 }))
 
@@ -107,15 +109,15 @@ const isCustom = computed(() => {
 })
 
 watch(
-  selectedTask,
-  async (task) => {
+  [selectedTask, locale],
+  async ([task]) => {
     if (!task) {
       promptContent.value = null
       systemContent.value = null
       return
     }
     loading.value = true
-    const sys = (await getPrompt(props.scene, task)) || ''
+    const sys = (await promptStore.getTemplate(props.scene, task)) || ''
     systemContent.value = sys
     const key = `${props.scene}/${task}`
     promptContent.value = promptStore.customPrompts[key] ?? sys

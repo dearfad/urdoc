@@ -22,7 +22,7 @@
       </UBadge>
       <div class="ms-auto flex items-center gap-2">
         <div v-if="viewMode === 'content'" class="items-center md:flex hidden">
-          <UTooltip text="Markdown 格式">
+          <UTooltip :text="t('verifySection.markdownFormat')">
             <UButton
               icon="i-mdi-language-markdown"
               :variant="contentMode === 'markdown' ? 'soft' : 'ghost'"
@@ -30,7 +30,7 @@
               class="rounded-r-none"
             />
           </UTooltip>
-          <UTooltip text="纯文本格式">
+          <UTooltip :text="t('verifySection.plainTextFormat')">
             <UButton
               icon="i-mdi-alpha-t-box-outline"
               :variant="contentMode === 'text' ? 'soft' : 'ghost'"
@@ -56,17 +56,17 @@
                 :disabled="isLocked"
                 @click="handleGenerate"
               >
-                生成
+                {{ t('common.generate') }}
               </UButton>
-              <ButtonCapture :capture-id="captureId" label="截屏" />
-              <ButtonClipboard :text="contentText" label="复制" />
-              <ButtonAudio :text="contentText" label="朗读" />
-              <ButtonEdit v-model="isEditing" :disabled="!hasContent" label="编辑" />
+              <ButtonCapture :capture-id="captureId" :label="t('common.capture')" />
+              <ButtonClipboard :text="contentText" :label="t('common.copy')" />
+              <ButtonAudio :text="contentText" :label="t('common.readAloud')" />
+              <ButtonEdit v-model="isEditing" :disabled="!hasContent" :label="t('common.edit')" />
             </div>
           </template>
         </UPopover>
         <div class="hidden items-center gap-2 md:flex">
-          <UTooltip :text="isLocked ? lockHint : '生成'">
+          <UTooltip :text="isLocked ? lockHint : t('common.generate')">
             <UButton
               icon="i-lucide-file-plus-2"
               variant="ghost"
@@ -75,16 +75,16 @@
               @click="handleGenerate"
             />
           </UTooltip>
-          <UTooltip text="截屏">
+          <UTooltip :text="t('common.capture')">
             <ButtonCapture :capture-id="captureId" />
           </UTooltip>
-          <UTooltip text="复制">
+          <UTooltip :text="t('common.copy')">
             <ButtonClipboard :text="contentText" />
           </UTooltip>
-          <UTooltip text="朗读">
+          <UTooltip :text="t('common.readAloud')">
             <ButtonAudio :text="contentText" />
           </UTooltip>
-          <UTooltip text="编辑">
+          <UTooltip :text="t('common.edit')">
             <ButtonEdit v-model="isEditing" :disabled="!hasContent" />
           </UTooltip>
         </div>
@@ -101,7 +101,7 @@
             <UIcon :name="props.icon" class="text-muted size-10" />
           </div>
           <p class="text-muted text-center">
-            {{ isLocked ? lockHint : `尚未生成${props.title}，点击下方按钮开始` }}
+            {{ isLocked ? lockHint : t('verifySection.emptyHint', { title: props.title }) }}
           </p>
           <UButton
             :icon="props.icon"
@@ -109,7 +109,7 @@
             :disabled="isLocked"
             @click="handleGenerate"
           >
-            {{ isLocked ? '请先完成上游内容' : `生成${props.title}` }}
+            {{ isLocked ? lockHint : t('verifySection.generateTitle', { title: props.title }) }}
           </UButton>
         </div>
         <div v-else>
@@ -145,6 +145,8 @@
 </template>
 
 <script setup lang="ts">
+const { t } = useI18n()
+
 const props = defineProps({
   type: { type: String as () => 'conversation' | 'discussion' | 'comment', required: true },
   title: { type: String, required: true },
@@ -186,7 +188,7 @@ const isGenerating = computed(() => {
 // 自由生成顺序下不再锁定衍生内容：缺少上游时由提示词依据现有资料生成
 const isLocked = computed(() => false)
 
-const lockHint = computed(() => '请先完成上游内容')
+const lockHint = computed(() => t('verifySection.upstreamFirst'))
 
 const viewMode = ref('content')
 
@@ -194,15 +196,15 @@ const statusBadge = computed(() => {
   const busy = isGenerating.value
   if (busy) {
     return {
-      label: '生成中',
+      label: t('verifySection.generating'),
       attrs: { color: 'info' as const, variant: 'soft' as const },
       ui: { leadingIcon: 'animate-spin' },
     }
   }
   if (!hasContent.value) {
-    return { label: '待生成', attrs: { color: 'neutral' as const, variant: 'soft' as const } }
+    return { label: t('verifySection.pending'), attrs: { color: 'neutral' as const, variant: 'soft' as const } }
   }
-  return { label: '已生成', attrs: { color: 'success' as const, variant: 'soft' as const } }
+  return { label: t('verifySection.generated'), attrs: { color: 'success' as const, variant: 'soft' as const } }
 })
 
 function handleGenerate() {

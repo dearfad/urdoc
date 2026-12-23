@@ -154,6 +154,28 @@
                       />
                     </div>
                   </section>
+
+                  <section class="space-y-3">
+                    <div class="flex items-center gap-2">
+                      <span class="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                        <Icon name="i-lucide-languages" class="size-4" />
+                      </span>
+                      <h2 class="text-highlighted font-semibold">{{ t('admin.records.languageSection') }}</h2>
+                    </div>
+                    <p class="text-muted text-xs">{{ t('admin.records.languageSectionHint') }}</p>
+                    <div class="border-default rounded-lg border p-4">
+                      <div class="flex flex-wrap items-center gap-3">
+                        <RecordLanguageSelect
+                          :record-id="Number(id) || 0"
+                          :language="languageOn"
+                          size="lg"
+                          :disabled="isCreate || saving"
+                          @updated="(language) => (languageOn = language)"
+                        />
+                        <p v-if="isCreate" class="text-muted text-xs">{{ t('admin.records.languageCreateHint') }}</p>
+                      </div>
+                    </div>
+                  </section>
                 </div>
               </UCard>
 
@@ -221,8 +243,9 @@
 
 <script lang="ts" setup>
 import type { BreadcrumbItem } from '@nuxt/ui'
-import { recordDataSchema, type AdminRecord } from '~/types/admin'
+import { recordDataSchema, type AdminRecord, type RecordLanguage } from '~/types/admin'
 import { getAdminErrorMessage, useUnsavedChangesGuard } from '~/composables/useAdminEditor'
+import RecordLanguageSelect from './RecordLanguageSelect.vue'
 
 definePageMeta({
   title: '编辑记录',
@@ -287,6 +310,7 @@ const storyText = ref('')
 const testText = ref('')
 const avatarOn = ref(false)
 const publicOn = ref(false)
+const languageOn = ref<RecordLanguage>('zh-CN')
 const sourceText = ref('')
 const showJsonSource = ref(false)
 const saving = ref(false)
@@ -343,6 +367,7 @@ watch(
   (record) => {
     applyDataToSections((record?.data ?? emptyRecordData()) as RecordData)
     publicOn.value = Boolean(record?.public)
+    languageOn.value = record?.language ?? 'zh-CN'
     markSaved()
   },
   { immediate: true },

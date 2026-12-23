@@ -1,3 +1,4 @@
+import type { RecordLanguage } from '~/types/admin'
 import type { RecordStepKey, RecordStepMeta, SavedRecord } from '~/types/record'
 import { useCaseStore } from '~/stores/case'
 import { useStoryStore } from '~/stores/story'
@@ -12,10 +13,13 @@ import { useAudioStore } from '~/stores/audio'
 export function savedRecordPreview(row: SavedRecord, emptyText = '暂无内容'): string {
   const content = row.data?.case?.content
   if (content && typeof content === 'object') {
-    const summary = content['主诉'] ?? content['姓名']
+    const isEn = row.language === 'en-US'
+    const summary = isEn
+      ? (content.chiefComplaint ?? content.name)
+      : (content['主诉'] ?? content['姓名'])
     if (typeof summary === 'string' && summary.trim()) return summary.slice(0, 60)
     const keys = Object.keys(content)
-    if (keys.length) return keys.slice(0, 5).join('、')
+    if (keys.length) return keys.slice(0, 5).join(isEn ? ', ' : '、')
   }
   const story = row.data?.story?.content
   if (typeof story === 'string' && story.trim()) return story.slice(0, 60)
@@ -102,38 +106,103 @@ function asText(value: unknown): string {
   }
 }
 
-function truncate(text: string, limit: number): string {
+function truncate(text: string, limit: number, language: RecordLanguage = 'zh-CN'): string {
   if (!Number.isFinite(limit) || text.length <= limit) return text
-  return `${text.slice(0, limit)}\n…（本段内容较长，仅保留前 ${limit} 字）`
+  return `${text.slice(0, limit)}\n${CONTEXT_LABELS[language].truncated(limit)}`
 }
 
-function section(title: string, value: unknown, limit: number): ContentSection[] {
+function section(title: string, value: unknown, limit: number, language: RecordLanguage = 'zh-CN'): ContentSection[] {
   const text = asText(value).trim()
-  return text ? [{ title, content: truncate(text, limit) }] : []
+  return text ? [{ title, content: truncate(text, limit, language) }] : []
+}
+
+// 上下文小节标题与字段前缀：作为模型输入时随输出语言切换，避免英文结果混入中文标签
+const CONTEXT_LABELS = {
+  'zh-CN': {
+    case: '病例内容',
+    story: '患者故事',
+    conversation: '医患对话',
+    discussion: '话题讨论',
+    comment: '专家点评',
+    test: '理论考核记录',
+    act: '互动实践记录',
+    rate: '能力评估报告',
+    image: '图像创作结果',
+    video: '影像渲染结果',
+    audio: '音频合成结果',
+    question: '题目：',
+    userAnswer: '用户答案：',
+    score: '得分：',
+    doctor: '医生',
+    patient: '患者',
+    customPrompt: '自定义描述：',
+    patientAvatar: (n: number) => `患者头像：已生成 ${n} 张`,
+    generatedImage: (n: number) => `创作图像：已生成 ${n} 张`,
+    illustration: (n: number) => `故事插图：已生成 ${n} 张`,
+    synthesizedText: '已合成文本：',
+    currentAudio: '当前音频：',
+    videoReady: (url: string) => `已生成患者影像：${url}`,
+    truncated: (limit: number) => `…（本段内容较长，仅保留前 ${limit} 字）`,
+  },
+  'en-US': {
+    case: 'Case content',
+    story: 'Patient story',
+    conversation: 'Doctor-patient dialogue',
+    discussion: 'Topic discussion',
+    comment: 'Expert commentary',
+    test: 'Theory assessment record',
+    act: 'Interactive practice record',
+    rate: 'Competency assessment report',
+    image: 'Image creation result',
+    video: 'Video rendering result',
+    audio: 'Audio synthesis result',
+    question: 'Questions: ',
+    userAnswer: 'User answers: ',
+    score: 'Score: ',
+    doctor: 'Doctor',
+    patient: 'Patient',
+    customPrompt: 'Custom description: ',
+    patientAvatar: (n: number) => `Patient avatar: ${n} generated`,
+    generatedImage: (n: number) => `Generated image: ${n} generated`,
+    illustration: (n: number) => `Story illustration: ${n} generated`,
+    synthesizedText: 'Synthesized text: ',
+    currentAudio: 'Current audio: ',
+    videoReady: (url: string) => `Generated patient video: ${url}`,
+    truncated: (limit: number) => `... (truncated to the first ${limit} characters)`,
+  },
+} as const
+
+export function getContextLabels(language: RecordLanguage = 'zh-CN') {
+  return CONTEXT_LABELS[language]
 }
 
 // 读取某个步骤此刻已存在的内容。不依赖生成顺序，缺失内容直接跳过。
-export function readStepSections(key: RecordStepKey, limit = SECTION_LIMIT): ContentSection[] {
+export function readStepSections(
+  key: RecordStepKey,
+  limit = SECTION_LIMIT,
+  language: RecordLanguage = 'zh-CN',
+): ContentSection[] {
+  const labels = getContextLabels(language)
   switch (key) {
     case 'case': {
-      return section('病例内容', useCaseStore().case.content, limit)
+      return section(labels.case, useCaseStore().case.content, limit, language)
     }
     case 'story': {
       const storyStore = useStoryStore()
       return [
-        ...section('患者故事', storyStore.story.content, limit),
-        ...section('医患对话', storyStore.conversation.content, limit),
-        ...section('话题讨论', storyStore.discussion.content, limit),
-        ...section('专家点评', storyStore.comment.content, limit),
+        ...section(labels.story, storyStore.story.content, limit, language),
+        ...section(labels.conversation, storyStore.conversation.content, limit, language),
+        ...section(labels.discussion, storyStore.discussion.content, limit, language),
+        ...section(labels.comment, storyStore.comment.content, limit, language),
       ]
     }
     case 'test': {
       const test = useTestStore().test
       const parts: string[] = []
-      if (test.content) parts.push(`题目：${asText(test.content)}`)
-      if (test.userAnswers) parts.push(`用户答案：${asText(test.userAnswers)}`)
-      if (test.score !== null && test.score !== undefined) parts.push(`得分：${test.score}`)
-      return parts.length ? [{ title: '理论考核记录', content: truncate(parts.join('\n'), limit) }] : []
+      if (test.content) parts.push(`${labels.question}${asText(test.content)}`)
+      if (test.userAnswers) parts.push(`${labels.userAnswer}${asText(test.userAnswers)}`)
+      if (test.score !== null && test.score !== undefined) parts.push(`${labels.score}${test.score}`)
+      return parts.length ? [{ title: labels.test, content: truncate(parts.join('\n'), limit, language) }] : []
     }
     case 'act': {
       const act = useActStore().act
@@ -142,47 +211,47 @@ export function readStepSections(key: RecordStepKey, limit = SECTION_LIMIT): Con
         parts.push(
           act.content
             .filter((m) => m.content)
-            .map((m) => `${m.role === 'user' ? '医生' : '患者'}：${m.content}`)
+            .map((m) => `${m.role === 'user' ? labels.doctor : labels.patient}：${m.content}`)
             .join('\n'),
         )
       }
       if (act.quiz) {
-        const quiz: string[] = [`题目：${asText(act.quiz)}`]
-        if (act.userAnswers) quiz.push(`用户答案：${asText(act.userAnswers)}`)
-        if (act.quizScore !== null && act.quizScore !== undefined) quiz.push(`得分：${act.quizScore}`)
+        const quiz: string[] = [`${labels.question}${asText(act.quiz)}`]
+        if (act.userAnswers) quiz.push(`${labels.userAnswer}${asText(act.userAnswers)}`)
+        if (act.quizScore !== null && act.quizScore !== undefined) quiz.push(`${labels.score}${act.quizScore}`)
         parts.push(quiz.join('\n'))
       }
-      return parts.length ? [{ title: '互动实践记录', content: truncate(parts.join('\n\n'), limit) }] : []
+      return parts.length ? [{ title: labels.act, content: truncate(parts.join('\n\n'), limit, language) }] : []
     }
     case 'rate': {
-      return section('能力评估报告', useRateStore().rate.content, limit)
+      return section(labels.rate, useRateStore().rate.content, limit, language)
     }
     case 'image': {
       const imageStore = useImageStore()
       const parts: string[] = []
-      if (imageStore.prompt?.trim()) parts.push(`自定义描述：${imageStore.prompt.trim()}`)
-      if (imageStore.faceOriginalUrls.length) parts.push(`患者头像：已生成 ${imageStore.faceOriginalUrls.length} 张`)
+      if (imageStore.prompt?.trim()) parts.push(`${labels.customPrompt}${imageStore.prompt.trim()}`)
+      if (imageStore.faceOriginalUrls.length) parts.push(labels.patientAvatar(imageStore.faceOriginalUrls.length))
       if (imageStore.generateOriginalUrls.length) {
-        parts.push(`创作图像：已生成 ${imageStore.generateOriginalUrls.length} 张`)
+        parts.push(labels.generatedImage(imageStore.generateOriginalUrls.length))
       }
       if (imageStore.illustrationOriginalUrls.length) {
-        parts.push(`故事插图：已生成 ${imageStore.illustrationOriginalUrls.length} 张`)
+        parts.push(labels.illustration(imageStore.illustrationOriginalUrls.length))
       }
-      return parts.length ? [{ title: '图像创作结果', content: truncate(parts.join('\n'), limit) }] : []
+      return parts.length ? [{ title: labels.image, content: truncate(parts.join('\n'), limit, language) }] : []
     }
     case 'video': {
       const videoStore = useVideoStore()
       return videoStore.videoUrl
-        ? [{ title: '影像渲染结果', content: truncate(`已生成患者影像：${videoStore.videoUrl}`, limit) }]
+        ? [{ title: labels.video, content: truncate(labels.videoReady(videoStore.videoUrl), limit, language) }]
         : []
     }
     case 'audio': {
       const audioStore = useAudioStore()
       const texts = Object.keys(audioStore.cache)
       const parts: string[] = []
-      if (texts.length) parts.push(`已合成文本：\n${texts.join('\n')}`)
-      if (audioStore.audioUrl) parts.push(`当前音频：${audioStore.audioUrl}`)
-      return parts.length ? [{ title: '音频合成结果', content: truncate(parts.join('\n'), limit) }] : []
+      if (texts.length) parts.push(`${labels.synthesizedText}\n${texts.join('\n')}`)
+      if (audioStore.audioUrl) parts.push(`${labels.currentAudio}${audioStore.audioUrl}`)
+      return parts.length ? [{ title: labels.audio, content: truncate(parts.join('\n'), limit, language) }] : []
     }
   }
 }
@@ -192,13 +261,14 @@ export function collectExistingContent(
   exclude: RecordStepKey | null,
   order: RecordStepKey[],
   limit = SECTION_LIMIT,
+  language: RecordLanguage = 'zh-CN',
 ): ContentSection[] {
   const keys = [...order, ...DEFAULT_ORDER.filter((key) => !order.includes(key))]
   const sections: ContentSection[] = []
   for (const key of keys) {
     if (key === exclude) continue
     if (!DEFAULT_ORDER.includes(key)) continue
-    sections.push(...readStepSections(key, limit))
+    sections.push(...readStepSections(key, limit, language))
   }
   return sections
 }

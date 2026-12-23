@@ -10,7 +10,7 @@
   >
     <template v-if="props.showHeader" #header>
       <UButton icon="i-mdi-alpha-s-circle" variant="ghost" to="/cstar/story" />
-      <span class="font-bold">故事</span>
+      <span class="font-bold">{{ t('tabs.story') }}</span>
       <UBadge
         v-if="verifyBadge"
         v-bind="verifyBadge.attrs"
@@ -22,7 +22,7 @@
       </UBadge>
       <div v-if="props.showActions" class="ms-auto flex items-center gap-2">
         <div v-if="viewMode === 'content'" class="flex items-center">
-          <UTooltip text="Markdown 格式">
+          <UTooltip :text="t('verifySection.markdownFormat')">
             <UButton
               icon="i-mdi-language-markdown"
               :variant="contentMode === 'markdown' ? 'soft' : 'ghost'"
@@ -30,7 +30,7 @@
               class="rounded-r-none"
             />
           </UTooltip>
-          <UTooltip text="纯文本格式">
+          <UTooltip :text="t('verifySection.plainTextFormat')">
             <UButton
               icon="i-mdi-alpha-t-box-outline"
               :variant="contentMode === 'text' ? 'soft' : 'ghost'"
@@ -52,7 +52,7 @@
           @verify="handleVerify"
         />
         <template v-if="viewMode === 'verify'">
-          <UTooltip text="关闭校验">
+          <UTooltip :text="t('verifySection.closeVerify')">
             <UButton
               icon="i-lucide-x"
               variant="ghost"
@@ -60,7 +60,7 @@
               @click="viewMode = 'content'"
             />
           </UTooltip>
-          <UTooltip text="再次校验">
+          <UTooltip :text="t('verifySection.verifyAgain')">
             <UButton
               icon="i-lucide-rotate-ccw"
               variant="ghost"
@@ -69,7 +69,7 @@
               @click="handleReverify"
             />
           </UTooltip>
-          <UTooltip v-if="!isVerifyPassed" text="自动更正">
+          <UTooltip v-if="!isVerifyPassed" :text="t('verifySection.autoFix')">
             <UButton
               icon="i-lucide-wand-sparkles"
               variant="ghost"
@@ -80,7 +80,7 @@
               @click="handleAutoFix"
             />
           </UTooltip>
-          <UTooltip text="手动更正">
+          <UTooltip :text="t('verifySection.manualFix')">
             <UButton
               icon="i-lucide-pencil"
               variant="ghost"
@@ -101,8 +101,10 @@
           <div class="bg-muted rounded-full p-5">
             <UIcon name="i-lucide-book-open" class="text-muted size-10" />
           </div>
-          <p class="text-muted text-center">尚未生成故事，点击下方按钮开始</p>
-          <ButtonGenerate type="story" task="generate" label="生成故事" />
+          <p class="text-muted text-center">
+            {{ t('verifySection.emptyHint', { title: t('tabs.story') }) }}
+          </p>
+          <ButtonGenerate type="story" task="generate" :label="t('storySection.generate')" />
         </div>
         <div v-else>
           <EditorText
@@ -119,7 +121,9 @@
                 name="i-lucide-loader-circle"
                 class="size-5 animate-spin"
               />
-              <span>{{ isVerifying ? '正在校验...' : '准备校验...' }}</span>
+              <span>{{
+                isVerifying ? t('verifySection.verifying') : t('verifySection.readyToVerify')
+              }}</span>
             </div>
             <template v-else>
               <UChatReasoning
@@ -152,7 +156,9 @@
                       :class="conclusionBorder(section)"
                     >
                       <div class="flex items-center justify-between">
-                        <span class="text-muted text-base font-medium">校验结论</span>
+                        <span class="text-muted text-base font-medium">{{
+                          t('verifySection.conclusion')
+                        }}</span>
                         <span
                           class="text-base font-semibold"
                           :class="conclusionTextClass(section)"
@@ -208,7 +214,7 @@
           size="lg"
           icon="i-lucide-pencil"
         >
-          {{ custom }}
+          {{ getCustomLabel(custom, locale) }}
         </UBadge>
       </div>
     </template>
@@ -216,6 +222,8 @@
 </template>
 
 <script setup lang="ts">
+import { getCustomLabel } from '~/utils/customLabels'
+
 const props = defineProps({
   settingsVisible: { type: Boolean, default: true },
   showFooter: { type: Boolean, default: undefined },
@@ -224,6 +232,8 @@ const props = defineProps({
   mode: { type: String, default: 'markdown' },
 })
 defineEmits(['toggleSettings'])
+
+const { t, locale } = useI18n()
 
 const storyStore = useStoryStore()
 const stateStore = useStateStore()
@@ -258,24 +268,24 @@ const verifyBadge = computed(() => {
   const spin = { icon: 'i-lucide-loader-circle', color: 'info' as const, variant: 'soft' as const }
 
   if (ct === 'story' && busy) {
-    return { label: '生成中', attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
+    return { label: t('verifySection.generating'), attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
   }
   if (ct === 'story-verify' && busy) {
-    return { label: '校验中', attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
+    return { label: t('verifySection.verifyingBadge'), attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
   }
   if (ct === 'story-fix' && busy) {
-    return { label: '修改中', attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
+    return { label: t('verifySection.fixing'), attrs: { ...spin }, ui: { leadingIcon: 'animate-spin' } }
   }
 
   if (!storyStore.story.content) return null
 
   if (!storyStore.verifyResult) {
-    return { label: '未校验', attrs: { color: 'neutral' as const, variant: 'soft' as const } }
+    return { label: t('verifySection.notVerified'), attrs: { color: 'neutral' as const, variant: 'soft' as const } }
   }
   if (isVerifyPassed.value) {
-    return { label: '已校验', attrs: { color: 'success' as const, variant: 'soft' as const } }
+    return { label: t('verifySection.verified'), attrs: { color: 'success' as const, variant: 'soft' as const } }
   }
-  return { label: '未通过', attrs: { color: 'warning' as const, variant: 'soft' as const } }
+  return { label: t('verifySection.notPassed'), attrs: { color: 'warning' as const, variant: 'soft' as const } }
 })
 
 interface VerifySection {
@@ -336,9 +346,9 @@ function cleanHeading(heading: string): string {
   const text = heading.replace(/[\u{1F000}-\u{1FFFF}]/gu, '').trim()
   if (/^[一二三]、/.test(text)) return text
   const labels: Record<string, string> = {
-    analysis: '一、逐项分析',
-    issues: '二、问题汇总',
-    conclusion: '三、校验结论',
+    analysis: t('verifySection.headingAnalysis'),
+    issues: t('verifySection.headingIssues'),
+    conclusion: t('verifySection.headingConclusion'),
   }
   return labels[detectSectionType(text)] || text
 }

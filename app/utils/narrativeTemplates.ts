@@ -30,3 +30,14 @@ export const DEFAULT_NARRATIVE_TEMPLATE_ID: string = NARRATIVE_TEMPLATES[0]!.id
 export function resolveNarrativeTemplate(id: string | undefined): NarrativeTemplateMeta {
   return NARRATIVE_TEMPLATES.find((item) => item.id === id) ?? NARRATIVE_TEMPLATES[0]!
 }
+
+// 展示层按界面语言解析模板名称与风格简述；模板元数据仍以中文为规范值
+export function toLocalizedNarrativeTemplates(
+  t: (key: string) => string,
+): NarrativeTemplateMeta[] {
+  return NARRATIVE_TEMPLATES.map((item) => ({
+    ...item,
+    label: t(`narrative.templates.${item.id}.label`),
+    description: t(`narrative.templates.${item.id}.description`),
+  }))
+}

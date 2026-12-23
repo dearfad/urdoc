@@ -43,7 +43,7 @@
 ## 框架与工具链
 
 - Nuxt 4 + Nuxt UI v4（^4.13.2）+ Tailwind CSS v4；`ui: fonts: false`，字体由 CSS 自定义。
-- i18n：`@nuxtjs/i18n`，默认 `zh`、支持 `en`，策略为 `prefix_except_default`；`useUiLocale` 将 i18n 语言映射至 Nuxt UI 语言包。
+- i18n：`@nuxtjs/i18n`，`code` 默认 `zh`、支持 `en`，`language` 采用 BCP 47 标签 `zh-CN` / `en-US`（`records.language` 与之对齐），策略为 `prefix_except_default`；`useUiLocale` 将 i18n 语言映射至 Nuxt UI 语言包。
 - Pinia + `pinia-plugin-unstorage`；所有 store 调用 `syncStoreVersion(VERSION, 'pinia:<name>')`。
 - `@comark/vue` 自动导入 `Markdown` 组件（用于 CSTAR 输出与文档页）。
 - 认证与会话：`nuxt-auth-utils`，服务端 session cookie；实现见 `server/api/auth/login.post.ts`。

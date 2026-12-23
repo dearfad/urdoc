@@ -12,7 +12,7 @@
       :loading="isCapturing"
       :disabled="isCapturing"
       :aria-expanded="open"
-      :aria-label="label ?? '截屏'"
+      :aria-label="label ?? t('capture.ariaLabel')"
       @click="stopClick"
     >
       {{ label }}
@@ -44,7 +44,6 @@ interface CaptureFormatOption {
   label: string
   description: string
   icon: string
-  toastLabel: string
   group: 'image' | 'pdf'
   downloadFilename?: string
   pdf?: {
@@ -60,7 +59,6 @@ const FORMATS: CaptureFormatOption[] = [
     label: 'PNG',
     description: '无损画质，适合文档归档',
     icon: 'i-lucide-image',
-    toastLabel: 'PNG',
     group: 'image',
   },
   {
@@ -68,7 +66,6 @@ const FORMATS: CaptureFormatOption[] = [
     label: 'JPG',
     description: '白底压缩图，体积更小',
     icon: 'i-lucide-camera',
-    toastLabel: 'JPG',
     group: 'image',
   },
   {
@@ -76,7 +73,6 @@ const FORMATS: CaptureFormatOption[] = [
     label: 'WebP',
     description: '白底压缩图，体积更小',
     icon: 'i-lucide-layers',
-    toastLabel: 'WebP',
     group: 'image',
   },
   {
@@ -84,7 +80,6 @@ const FORMATS: CaptureFormatOption[] = [
     label: 'SVG',
     description: '矢量图形，可无损缩放',
     icon: 'i-lucide-file-code-2',
-    toastLabel: 'SVG',
     group: 'image',
   },
   {
@@ -92,7 +87,6 @@ const FORMATS: CaptureFormatOption[] = [
     label: 'PDF 单页',
     description: '完整版面与图片，矢量文字，单页自适应',
     icon: 'i-lucide-file-text',
-    toastLabel: 'PDF 单页',
     group: 'pdf',
     downloadFilename: 'capture-fit.pdf',
     pdf: { page: 'fit' },
@@ -102,7 +96,6 @@ const FORMATS: CaptureFormatOption[] = [
     label: 'PDF A4 分页',
     description: '完整版面与图片，矢量文字，A4 纵向分页',
     icon: 'i-lucide-book-open',
-    toastLabel: 'PDF A4 分页',
     group: 'pdf',
     downloadFilename: 'capture-a4.pdf',
     pdf: { page: 'a4', margin: 24, orientation: 'portrait' },
@@ -110,25 +103,44 @@ const FORMATS: CaptureFormatOption[] = [
 ]
 
 const attrs = useAttrs()
+const { t, locale } = useI18n()
 const toast = useToast()
 const isCapturing = ref(false)
 
+const DESCRIPTION_KEYS: Record<string, string> = {
+  png: 'capture.pngDesc',
+  jpg: 'capture.jpgDesc',
+  webp: 'capture.jpgDesc',
+  svg: 'capture.svgDesc',
+  'pdf-fit': 'capture.pdfFitDesc',
+  'pdf-a4': 'capture.pdfA4Desc',
+}
+const LABEL_KEYS: Record<string, string> = {
+  'pdf-fit': 'capture.pdfFit',
+  'pdf-a4': 'capture.pdfA4',
+}
+
+function localizedLabel(option: CaptureFormatOption): string {
+  const key = LABEL_KEYS[option.value]
+  return key ? t(key) : option.label
+}
+
 const formatItems = computed<DropdownMenuItem[][]>(() => {
-  const toItem = ({ value, label, description, icon }: CaptureFormatOption): DropdownMenuItem => ({
-    label,
-    description,
-    icon,
+  const toItem = (option: CaptureFormatOption): DropdownMenuItem => ({
+    label: localizedLabel(option),
+    description: t(DESCRIPTION_KEYS[option.value]!),
+    icon: option.icon,
     disabled: isCapturing.value,
     onSelect: (e: Event) => {
       // 选中格式时阻止冒泡，避免移动端工具栏外层容器提前关闭菜单
       e.stopPropagation()
-      void capture(value)
+      void capture(option.value)
     },
   })
 
   return [
-    [{ label: '图片格式', type: 'label' }, ...FORMATS.filter((item) => item.group === 'image').map(toItem)],
-    [{ label: 'PDF 文档', type: 'label' }, ...FORMATS.filter((item) => item.group === 'pdf').map(toItem)],
+    [{ label: t('capture.imageGroup'), type: 'label' }, ...FORMATS.filter((item) => item.group === 'image').map(toItem)],
+    [{ label: t('capture.pdfGroup'), type: 'label' }, ...FORMATS.filter((item) => item.group === 'pdf').map(toItem)],
   ]
 })
 
@@ -288,8 +300,9 @@ async function preparePdfFonts(el: HTMLElement) {
   }
 
   try {
+    const sample = locale.value === 'en' ? 'Narrative Medicine ABC 123' : '叙事医学中文ABC'
     await Promise.all(
-      PDF_FONTS.map(({ weight }) => document.fonts.load(`${weight} 16px "${PDF_FONT_FAMILY}"`, '叙事医学中文ABC')),
+      PDF_FONTS.map(({ weight }) => document.fonts.load(`${weight} 16px "${PDF_FONT_FAMILY}"`, sample)),
     )
     // 等一帧让字体替换后的排版稳定，再交给 snapdom 测量
     await new Promise((r) => requestAnimationFrame(r))
@@ -345,8 +358,8 @@ async function capturePdf(el: HTMLElement, option: CaptureFormatOption) {
       text: true,
       links: true,
       tagged: true,
-      meta: { title: option.label },
-      lang: 'zh-CN',
+      meta: { title: localizedLabel(option) },
+      lang: t('capture.pdfLang'),
       backgroundColor: '#fff',
       download: option.downloadFilename,
       onReport: logPdfReport,
@@ -382,7 +395,7 @@ async function capture(format: CaptureFormat) {
     }
 
     toast.add({
-      title: `已保存为 ${option.toastLabel}`,
+      title: t('capture.success', { label: localizedLabel(option) }),
       color: 'success',
       icon: 'i-lucide-check-circle',
       duration: 2000,
@@ -390,7 +403,7 @@ async function capture(format: CaptureFormat) {
   } catch (error) {
     console.error('截屏失败:', error)
     toast.add({
-      title: '截屏失败',
+      title: t('capture.failed'),
       description: error instanceof Error ? error.message : undefined,
       color: 'error',
       icon: 'i-lucide-alert-circle',

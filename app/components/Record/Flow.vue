@@ -27,6 +27,7 @@
             size="xs"
             variant="ghost"
             color="neutral"
+            :disabled="isGenerating"
             @click="handleNew"
           />
         </span>
@@ -125,22 +126,30 @@
   >
     <template #body>
       <div v-if="records.length" class="max-h-72 space-y-1 overflow-y-auto">
-        <button
+        <div
           v-for="row in records"
           :key="row.id"
-          type="button"
-          class="border-default hover:bg-elevated flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors"
+          role="button"
+          tabindex="0"
+          class="border-default hover:bg-elevated flex w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors"
           :class="
             selectedRecordId === row.id
               ? 'border-primary bg-primary/5 ring-primary/30 ring-1'
               : 'bg-default'
           "
           @click="selectedRecordId = row.id"
+          @keydown.enter="selectedRecordId = row.id"
         >
           <UIcon name="i-lucide-file-text" class="text-muted size-4 shrink-0" />
           <span class="min-w-0 flex-1">
-            <span class="text-highlighted block truncate text-xs font-medium">
+            <span class="text-highlighted flex items-center gap-1.5 text-xs font-medium">
               {{ t('flow.recordId', { id: row.id }) }}
+              <UBadge
+                :label="row.language === 'en-US' ? t('locale.en') : t('locale.zh')"
+                color="neutral"
+                variant="subtle"
+                size="xs"
+              />
             </span>
             <span class="text-muted block truncate text-[11px]">{{ savedRecordPreview(row, t('flow.recordNoPreview')) }}</span>
           </span>
@@ -149,7 +158,7 @@
             name="i-lucide-circle-check"
             class="text-primary size-4 shrink-0"
           />
-        </button>
+        </div>
       </div>
       <p v-else class="text-muted text-sm">{{ t('flow.readEmpty') }}</p>
     </template>
@@ -181,10 +190,11 @@
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
 import { blobToJpegBase64 } from '~/utils/image'
+import { toRecordLanguage } from '~/utils/locale'
 import { savedRecordPreview } from '~/utils/recordContent'
 import type { RecordFlowNode, RecordStepKey, SavedRecord } from '~/types/record'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const toast = useToast()
 
@@ -218,6 +228,8 @@ const isSaving = ref(false)
 const isReadOpen = ref(false)
 const records = ref<SavedRecord[]>([])
 const selectedRecordId = ref<number | null>(null)
+const recordLanguage = computed(() => toRecordLanguage(locale.value))
+
 // 未登录仅可读取公开记录，提示文案同步反映可见范围
 const readHint = computed(() => (loggedIn.value ? t('flow.readHint') : t('flow.readHintPublic')))
 const readDescription = computed(() => (loggedIn.value ? t('flow.readDescription') : t('flow.readDescriptionPublic')))
@@ -229,7 +241,9 @@ function errorMessage(error: any, fallback: string): string {
 async function handleRead() {
   isReading.value = true
   try {
-    const response = await $fetch<{ records: SavedRecord[] }>('/api/records')
+    const response = await $fetch<{ records: SavedRecord[] }>('/api/records', {
+      query: { language: recordLanguage.value },
+    })
     records.value = response.records
     selectedRecordId.value = null
     isReadOpen.value = true
@@ -255,7 +269,8 @@ function handleConfirmRead(close: () => void) {
 }
 
 function handleNew() {
-  record.setId(0)
+  // 默认保留用户录入的自定义要点与病历教科书设定，仅清空已生成内容并切回新记录
+  record.reset()
   toast.add({ title: t('flow.newRecordSuccess'), color: 'success', icon: 'i-lucide-file-plus' })
 }
 
@@ -264,6 +279,9 @@ async function handleSave() {
   const avatarUrl = imageStore.faceImages[0]?.url ?? null
   const content = caseStore.case.content ?? {}
   const storyContent = storyStore.story.content
+  const conversationContent = storyStore.conversation.content
+  const discussionContent = storyStore.discussion.content
+  const commentContent = storyStore.comment.content
   const testContent = testStore.test.content ?? null
   isSaving.value = true
   try {
@@ -275,16 +293,22 @@ async function handleSave() {
       if (!res.ok) throw new Error('头像读取失败，请重新生成')
       avatarBase64 = await blobToJpegBase64(await res.blob())
     }
+    const language = record.language
     const response = await $fetch<{ id: number }>('/api/records', {
       method: 'POST',
       body: {
         id: record.id,
+        language,
         case: content,
         story: storyContent ?? null,
+        conversation: conversationContent,
+        discussion: discussionContent,
+        comment: commentContent,
         test: testContent,
         avatar: avatarBase64,
       },
     })
+    record.language = language
     record.setId(response.id)
     toast.add({ title: t('flow.saveSuccess', { id: response.id }), color: 'success', icon: 'i-lucide-circle-check' })
   } catch (error: any) {

@@ -17,7 +17,7 @@ export default defineNuxtConfig({
     strategy: 'prefix_except_default',
     langDir: 'locales',
     locales: [
-      { code: 'zh', language: 'zh-Hans', name: '简体中文', file: 'zh.json' },
+      { code: 'zh', language: 'zh-CN', name: '简体中文', file: 'zh.json' },
       { code: 'en', language: 'en-US', name: 'English', file: 'en.json' },
     ],
     vueI18n: './i18n.config.ts',

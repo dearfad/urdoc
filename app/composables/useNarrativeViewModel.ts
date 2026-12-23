@@ -1,5 +1,10 @@
 import type { NarrativeFlags, NarrativeSheetData } from '~/types/narrative'
-import { caseContentEntries } from '~/types/case'
+import {
+  caseContentEntries,
+  detectCaseContentLanguage,
+  getCaseFieldLabel,
+  getCaseHeaderFields,
+} from '~/types/case'
 
 // 叙事单页的纯视图数据层：汇聚各业务 store 的数据，产出与视觉无关的 props。
 // 模板切换只改变 #nm-sheet 上的一个属性，不进入这里的任何 computed 依赖链。
@@ -9,6 +14,13 @@ export function useNarrativeViewModel() {
   const imageStore = useImageStore()
   const storyStore = useStoryStore()
   const narrativeStore = useNarrativeStore()
+  const recordStore = useRecordStore()
+  // 病例字段键与值随内容语言（BCP 47）变化，避免切换界面语言后历史内容字段错位
+  const caseLanguage = computed(() => detectCaseContentLanguage(caseStore.case.content, recordStore.language))
+  const isEn = computed(() => caseLanguage.value === 'en-US')
+  const headerLabels = computed(() =>
+    getCaseHeaderFields(caseLanguage.value).map((key) => getCaseFieldLabel(key, caseLanguage.value)),
+  )
 
   // 设定弹窗开关：生成计划为空时由生成器请求打开
   const isSettingsOpen = ref(false)
@@ -62,7 +74,9 @@ export function useNarrativeViewModel() {
 
   // 刊头大字始终使用病例的诊断名称；仅对显示做清理，保持「诊断」原值不变：
   // 去掉开头非文字符号，并在第一个非文字符号处截断，使疾病名称整洁
-  const diseaseName = computed(() => cleanDiseaseName(caseStore.case.content?.诊断))
+  const diseaseName = computed(() =>
+    cleanDiseaseName(caseStore.case.content?.[isEn.value ? 'diagnosis' : '诊断']),
+  )
 
   // 清理疾病名称：
   // 1) 去除所有空格；2) 去除开头的序号/编号（可连续，如 1、 2. 3) ①② （一）（1）三、）；
@@ -88,33 +102,38 @@ export function useNarrativeViewModel() {
     return end === -1 ? body : body.slice(0, end)
   }
 
-  // 病例内容字段列表（过滤空值），用于替换占位文字
+  // 病例内容字段列表（过滤空值），字段标签随记录语言切换
   const caseEntries = computed<[string, string][]>(() => {
     const content = caseStore.case.content
     if (!content || typeof content === 'string') return []
-    return caseContentEntries(content).filter(([, value]) => value !== undefined && value !== null && value !== '') as [
-      string,
-      string,
-    ][]
+    return caseContentEntries(content, caseLanguage.value)
+      .filter(([, value]) => value !== undefined && value !== null && value !== '')
+      .map(([key, value]) => [getCaseFieldLabel(key, caseLanguage.value), String(value)])
   })
 
   // 头部字段（姓名、性别、年龄、主诉），各自成行，置于头像左侧
   const caseHeaders = computed<[string, string][]>(() =>
-    NARRATIVE_CASE_HEADER_KEYS.map(
-      (key) => [key, caseStore.case.content?.[key] ?? ''] as [string, string],
-    ).filter(([, value]) => value !== ''),
+    getCaseHeaderFields(caseLanguage.value)
+      .map(
+        (key) =>
+          [getCaseFieldLabel(key, caseLanguage.value), String(caseStore.case.content?.[key] ?? '')] as [
+            string,
+            string,
+          ],
+      )
+      .filter(([, value]) => value !== ''),
   )
   // 其余字段（排除 姓名/性别/年龄/主诉）
   const caseOthers = computed<[string, string][]>(() =>
-    caseEntries.value.filter(([key]) => !NARRATIVE_CASE_HEADER_KEYS.includes(key)),
+    caseEntries.value.filter(([label]) => !headerLabels.value.includes(label)),
   )
 
   // 患者头像：优先使用已生成的图像，否则按性别回退到占位图
   const avatarSrc = computed(() => {
     const generated = imageStore.faceImages[0]?.url
     if (generated) return generated
-    const gender = caseStore.case.content?.性别
-    if (gender && /男/.test(gender)) return '/images/placeholder_male.png'
+    const gender = String(caseStore.case.content?.[isEn.value ? 'gender' : '性别'] ?? '')
+    if (/男|^\s*male\b/i.test(gender)) return '/images/placeholder_male.png'
     return '/images/placeholder_female.png'
   })
 
@@ -130,7 +149,7 @@ export function useNarrativeViewModel() {
     hasCase: caseEntries.value.length > 0,
     caseHeaders: caseHeaders.value,
     caseOthers: caseOthers.value,
-    patientName: caseStore.case.content?.姓名 ?? '患者',
+    patientName: String(caseStore.case.content?.[isEn.value ? 'name' : '姓名'] ?? '') || (isEn.value ? 'Patient' : '患者'),
     avatarSrc: avatarSrc.value,
     isAvatarGenerating: generator.isAvatarGenerating.value,
     storyContent: storyStore.story.content ?? '',

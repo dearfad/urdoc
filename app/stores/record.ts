@@ -1,12 +1,14 @@
+import type { RecordLanguage } from '~/types/admin'
 import type { NarrativeFlags } from '~/types/narrative'
 import type { NarrativePlanStep, NarrativeTaskKey, RecordFlowNode, RecordStepKey, SavedRecord } from '~/types/record'
 import { orderCaseContent } from '~/types/case'
 import { useChatApi } from '~/composables/useChatApi'
+import { resolveRecordLanguage } from '~/utils/locale'
 import { DEFAULT_ORDER, RECORD_STEP_META, getStepSignatures } from '~/utils/recordContent'
 import { revokeObjectUrl } from '~/utils/image'
 
 // 顺序结构与快照结构变更后提升版本号，使旧的本地设定失效并重新应用默认值
-const VERSION = '2026-11-06a'
+const VERSION = '2026-12-23a'
 
 // 每个主项在叙事医学中对应的子任务，顺序为原有的子步骤执行顺序
 const NARRATIVE_TASKS: Partial<Record<RecordStepKey, NarrativeTaskKey[]>> = {
@@ -32,6 +34,15 @@ export const useRecordStore = defineStore('record', () => {
   syncStoreVersion(VERSION, 'pinia:record')
 
   const id = ref(0)
+  // 显式指定的语言（读取的历史记录或转换目标）；null 表示新记录跟随当前界面语言
+  const languageOverride = ref<RecordLanguage | null>(null)
+  // 当前记录内容语言（BCP 47 标签），与 records.language 列一致
+  const language = computed<RecordLanguage>({
+    get: () => languageOverride.value ?? resolveRecordLanguage(),
+    set: (value) => {
+      languageOverride.value = value
+    },
+  })
 
   // 未保存记录使用稳定的临时 key，多次重新生成头像时覆盖同一对象，不产生孤立 Blob
   function createTempId() {
@@ -185,8 +196,12 @@ export const useRecordStore = defineStore('record', () => {
 
   // 将读取的数据库记录写回各业务 store；返回 false 表示记录中没有可读取的内容
   function applySavedRecord(row: SavedRecord): boolean {
+    const recordLanguage = row.language ?? 'zh-CN'
     const caseContent = row.data?.case?.content
     const storyContent = row.data?.story?.content
+    const conversation = row.data?.story?.conversation
+    const discussion = row.data?.story?.discussion
+    const comment = row.data?.story?.comment
     const testContent = row.data?.test?.content
     const hasCase = !!caseContent && typeof caseContent === 'object' && Object.keys(caseContent).length > 0
     const hasStory = typeof storyContent === 'string' && storyContent.trim().length > 0
@@ -195,11 +210,15 @@ export const useRecordStore = defineStore('record', () => {
       (typeof testContent === 'string' ? testContent.trim().length > 0 : Object.keys(testContent).length > 0)
     // 头像只存 1/0 标记；Data API 可能把 jsonb 里的数字转成字符串，统一按数字比较
     const hasSavedAvatar = Number(row.data?.image?.avatar) === 1
-    if (!hasCase && !hasStory && !hasTest && !hasSavedAvatar) return false
+    if (!hasCase && !hasStory && !hasTest && !hasSavedAvatar && !conversation && !discussion && !comment) return false
 
-    caseStore.case.content = hasCase ? orderCaseContent(caseContent) : null
+    caseStore.case.content = hasCase ? orderCaseContent(caseContent, recordLanguage) : null
     storyStore.story.content = hasStory ? (storyContent as string) : null
+    storyStore.conversation.content = typeof conversation === 'string' ? conversation : null
+    storyStore.discussion.content = typeof discussion === 'string' ? discussion : null
+    storyStore.comment.content = typeof comment === 'string' ? comment : null
     testStore.test.content = hasTest ? (testContent as string) : null
+    languageOverride.value = recordLanguage
     // 先释放当前内存里的 blob: URL，再写入历史头像链接
     imageStore.faceOriginalUrls.forEach(revokeObjectUrl)
     imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/records/${row.id}/avatar.jpg`] : []
@@ -211,6 +230,7 @@ export const useRecordStore = defineStore('record', () => {
   // 叙事医学单页的全量重置依赖这些设定继续生成，因此默认不清。
   function reset(options: { clearInputs?: boolean } = {}) {
     id.value = 0
+    languageOverride.value = null
     regenerateTempId()
     snapshots.value = {}
     caseStore.reset()
@@ -227,6 +247,7 @@ export const useRecordStore = defineStore('record', () => {
   return {
     version,
     id,
+    language,
     tempId,
     order,
     snapshots,
@@ -240,4 +261,10 @@ export const useRecordStore = defineStore('record', () => {
     getNarrativePlan,
     reset,
   }
-})
+},
+{
+  unstorage: {
+    omit: ['language'], // language 为派生值（跟随界面语言或 languageOverride），无需持久化
+  },
+},
+)

@@ -30,7 +30,7 @@
         <template #textbook>
           <div v-for="entry in entries" :key="entry" class="flex flex-row">
             <USelect
-              :placeholder="entry.placeholder"
+              :placeholder="entry.placeholder()"
               v-model="entry['v-model']"
               :items="entry.items()"
               :icon="entry.icon"
@@ -82,7 +82,9 @@
 </template>
 
 <script setup>
-const { t } = useI18n()
+import { toLocalizedBookItems } from '~/utils/bookLabels'
+
+const { t, locale } = useI18n()
 
 const collapsed = ref(false)
 const stateStore = useStateStore()
@@ -256,9 +258,9 @@ function handleTopicChange() {
 
 const entries = ref([
   {
-    placeholder: t('caseSettings.textbook'),
+    placeholder: () => t('caseSettings.textbook'),
     'v-model': book,
-    items: () => books.value,
+    items: () => toLocalizedBookItems(books.value, locale.value),
     icon: 'i-lucide-book',
     update: handleBookChange,
     clear: () => {
@@ -273,9 +275,9 @@ const entries = ref([
     },
   },
   {
-    placeholder: t('caseSettings.part'),
+    placeholder: () => t('caseSettings.part'),
     'v-model': part,
-    items: () => parts.value,
+    items: () => toLocalizedBookItems(parts.value, locale.value),
     icon: 'i-lucide-bookmark',
     update: handlePartChange,
     clear: () => {
@@ -290,9 +292,9 @@ const entries = ref([
     },
   },
   {
-    placeholder: t('caseSettings.chapter'),
+    placeholder: () => t('caseSettings.chapter'),
     'v-model': chapter,
-    items: () => chapters.value,
+    items: () => toLocalizedBookItems(chapters.value, locale.value),
     icon: 'i-lucide-table-of-contents',
     update: handleChapterChange,
     clear: () => {
@@ -307,9 +309,9 @@ const entries = ref([
     },
   },
   {
-    placeholder: t('caseSettings.section'),
+    placeholder: () => t('caseSettings.section'),
     'v-model': section,
-    items: () => sections.value,
+    items: () => toLocalizedBookItems(sections.value, locale.value),
     icon: 'i-lucide-book-marked',
     update: handleSectionChange,
     clear: () => {
@@ -324,9 +326,9 @@ const entries = ref([
     },
   },
   {
-    placeholder: t('caseSettings.subsection'),
+    placeholder: () => t('caseSettings.subsection'),
     'v-model': subsection,
-    items: () => subsections.value,
+    items: () => toLocalizedBookItems(subsections.value, locale.value),
     icon: 'i-lucide-book-open',
     update: handleSubsectionChange,
     clear: () => {
@@ -341,9 +343,9 @@ const entries = ref([
     },
   },
   {
-    placeholder: t('caseSettings.topic'),
+    placeholder: () => t('caseSettings.topic'),
     'v-model': topic,
-    items: () => topics.value,
+    items: () => toLocalizedBookItems(topics.value, locale.value),
     icon: 'i-lucide-notepad-text',
     update: handleTopicChange,
     clear: () => {

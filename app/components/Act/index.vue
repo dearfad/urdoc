@@ -11,7 +11,7 @@
     >
       <template #header>
         <UButton icon="i-mdi-alpha-a-circle" variant="ghost" to="/cstar/act" />
-        <span class="font-bold">互动实践</span>
+        <span class="font-bold">{{ t('actSection.title') }}</span>
         <div class="ms-auto flex items-center gap-2">
           <UPopover v-model:open="isMenuOpen" :dismissible="true" class="md:hidden" :ui="{ content: 'bg-default shadow-2xl rounded-xl ring border border-default' }">
             <UButton icon="i-lucide-ellipsis-vertical" variant="ghost" size="sm" />
@@ -22,15 +22,15 @@
                   variant="ghost"
                   @click="$emit('toggleSettings')"
                 >
-                  {{ settingsVisible ? '关闭' : '设定' }}
+                  {{ settingsVisible ? t('common.close') : t('common.settings') }}
                 </UButton>
-                <ButtonCapture capture-id="component-act-index" label="截屏" />
-                <ButtonAudio :text="dialogueText" label="朗读" />
+                <ButtonCapture capture-id="component-act-index" :label="t('common.capture')" />
+                <ButtonAudio :text="dialogueText" :label="t('common.readAloud')" />
               </div>
             </template>
           </UPopover>
           <div class="hidden md:flex items-center gap-2">
-            <UTooltip :text="settingsVisible ? '关闭' : '设定'">
+            <UTooltip :text="settingsVisible ? t('common.close') : t('common.settings')">
               <UButton
                 :icon="settingsVisible ? 'i-lucide-panel-right-close' : 'i-lucide-panel-right-open'"
                 variant="ghost"
@@ -65,7 +65,7 @@
                   <template #indicator>
                     <div class="flex items-center gap-2 px-3 py-2 text-sm">
                       <UIcon name="i-lucide-loader-2" class="animate-spin" />
-                      <span>患者正在思考...</span>
+                      <span>{{ t('actSection.patientThinking') }}</span>
                     </div>
                   </template>
                 </UChatMessages>
@@ -73,7 +73,7 @@
                   <div v-if="phase === 'chatting'" class="flex items-center gap-2 p-2">
                     <UChatPrompt
                       v-model="userInput"
-                      placeholder="请输入您的问题..."
+                      :placeholder="t('actSection.inputPlaceholder')"
                       :disabled="chat.status === 'streaming' || consultationEnded"
                       class="flex-1"
                       @submit="sendMessage"
@@ -91,12 +91,12 @@
                       icon="i-lucide-circle-stop"
                       @click="endConsultation"
                     >
-                      结束问诊
+                      {{ t('actSection.endConsultation') }}
                     </UButton>
                   </div>
                   <div v-else-if="phase === 'generating-quiz'" class="flex items-center justify-center gap-2 p-4 text-sm">
                     <UIcon name="i-lucide-loader-2" class="animate-spin" />
-                    <span>正在生成考题...</span>
+                    <span>{{ t('actSection.generatingQuiz') }}</span>
                   </div>
                 </template>
               </UChatPalette>
@@ -117,6 +117,8 @@
 </template>
 
 <script setup>
+const { t } = useI18n()
+
 defineProps({
   settingsVisible: { type: Boolean, default: true },
 })
@@ -124,7 +126,10 @@ defineEmits(['toggleSettings'])
 const isMenuOpen = ref(false)
 import { DefaultChatTransport, isReasoningUIPart, isTextUIPart } from 'ai'
 import { Chat } from '@ai-sdk/vue'
+import { getTestFields } from '~/types/test'
+import { resolveRecordLanguage } from '~/utils/locale'
 import { safeParseJson } from '~/utils/json'
+import { getContextLabels } from '~/utils/recordContent'
 
 const actStore = useActStore()
 const stateStore = useStateStore()
@@ -169,7 +174,7 @@ const dialogueText = computed(() => {
   return actStore.act.content
     .filter((m) => m.content)
     .map((m) => {
-      const role = m.role === 'user' ? '医生' : '患者'
+      const role = m.role === 'user' ? t('actSection.doctor') : t('actSection.patient')
       return `${role}：${m.content}`
     })
     .join('\n')
@@ -180,7 +185,7 @@ async function buildSystemPrompt() {
     type: 'act',
     task: 'prompt',
     target: null,
-    excludeTitles: ['互动实践记录'],
+    excludeTitles: [getContextLabels(resolveRecordLanguage()).act],
   })
   return context.instructions
 }
@@ -256,7 +261,7 @@ async function endConsultation() {
     type: 'act',
     task: 'end',
     target: null,
-    excludeTitles: ['互动实践记录'],
+    excludeTitles: [getContextLabels(resolveRecordLanguage()).act],
     extra: [{ title: '本次问诊对话', content: dialogueText.value }],
   })
 
@@ -290,7 +295,7 @@ async function regenerateQuiz() {
     type: 'act',
     task: 'end',
     target: null,
-    excludeTitles: ['互动实践记录'],
+    excludeTitles: [getContextLabels(resolveRecordLanguage()).act],
     extra: [{ title: '本次问诊对话', content: dialogueText.value }],
   })
 
@@ -327,17 +332,18 @@ watch(
       try {
         const parsed = safeParseJson(text)
         if (parsed && typeof parsed === 'object') {
+          const fields = getTestFields(resolveRecordLanguage())
           const quiz = Object.entries(parsed)
             .filter((entry) => {
               const v = entry[1]
-              return v && v.问题 && v.选项 && v.答案
+              return v && v[fields.question] && v[fields.options] && v[fields.answer]
             })
             .map((entry) => {
               const v = entry[1]
               return {
-                question: v.问题,
-                options: v.选项,
-                answer: v.答案,
+                question: v[fields.question],
+                options: v[fields.options],
+                answer: v[fields.answer],
               }
             })
           if (quiz.length > 0) {

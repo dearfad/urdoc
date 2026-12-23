@@ -100,6 +100,21 @@
       }
     }
   },
+  "capture": {
+    "ariaLabel": "Capture",
+    "imageGroup": "Image formats",
+    "pdfGroup": "PDF documents",
+    "pngDesc": "Lossless quality, ideal for archiving",
+    "jpgDesc": "Compressed image on white background, smaller file",
+    "svgDesc": "Vector graphics, scales without quality loss",
+    "pdfFit": "PDF single page",
+    "pdfFitDesc": "Full layout and images, vector text, fitted to one page",
+    "pdfA4": "PDF A4 pages",
+    "pdfA4Desc": "Full layout and images, vector text, paginated A4 portrait",
+    "success": "Saved as {label}",
+    "failed": "Capture failed",
+    "pdfLang": "en-US"
+  },
   "common": {
     "sidebar": "Sidebar",
     "showSettings": "Show settings",
@@ -112,6 +127,7 @@
     "generate": "Generate",
     "verify": "Verify",
     "fix": "Fix",
+    "translate": "Translate",
     "prompt": "Prompt",
     "model": "Model",
     "custom": "Custom",
@@ -127,6 +143,7 @@
     "copyFailed": "Copy failed",
     "noAudioContent": "Nothing to read aloud",
     "audioFailed": "Speech synthesis failed",
+    "close": "Close",
     "docs": "Docs",
     "backToDocs": "Back to docs"
   },
@@ -457,7 +474,113 @@
     "readSelected": "Read selected",
     "readPublicFailed": "Failed to load public records",
     "readPublicEmptyRow": "The selected record has nothing to read",
-    "readPublicDone": "Read record {id}"
+    "readPublicDone": "Read record {id}",
+    "generateFailedTitle": "Unable to generate narrative",
+    "generateFailedDesc": "Enable at least one item in Settings to generate",
+    "sections": {
+      "case": { "label": "Case", "hint": "History, chief complaint and clinical information" },
+      "story": { "label": "Story", "hint": "Patient narrative and life context" },
+      "conversation": { "label": "Dialogue", "hint": "Doctor-patient exchange and empathy" },
+      "discussion": { "label": "Discussion", "hint": "Multi-perspective reflection and narrative analysis" },
+      "comment": { "label": "Commentary", "hint": "Takeaways, insights and reflection" },
+      "avatar": { "label": "Patient avatar", "hint": "Shown on the case card" },
+      "illustration": { "label": "Story illustrations", "hint": "Four-panel story illustration" }
+    },
+    "settingHints": {
+      "case": "History and clinical information",
+      "story": "Patient narrative",
+      "conversation": "Doctor-patient exchange",
+      "discussion": "Multi-perspective reflection",
+      "comment": "Takeaways and reflection",
+      "avatar": "Shown on the case card",
+      "illustration": "Four-panel story illustration"
+    },
+    "templates": {
+      "scholar": { "label": "Scholar's Notes", "description": "Indigo and gold, numbered chapters and anchor contents" },
+      "vermilion": { "label": "Vermilion", "description": "Vermilion vertical title, vertical rail and seal-style case slips" },
+      "film": { "label": "Darkroom Film", "description": "Darkroom frames, title slate and gold timeline" },
+      "magazine": { "label": "Journal", "description": "Ink cover, paper pages, cobalt accents and staggered chapters" },
+      "celadon": { "label": "Celadon", "description": "Three-panel exhibition screen, arched portrait and glazed-green labels" }
+    },
+    "sheet": {
+      "ariaLabel": "Narrative medicine sheet",
+      "diseaseFallback": "No disease specified",
+      "tocAria": "Table of contents",
+      "motto": "Narrative Medicine · Humanistic Care · Empathic Practice",
+      "mottoSub": "NARRATIVE MEDICINE · HEALING THROUGH STORIES",
+      "caseEmpty": "No case content yet. Enter a disease above and click \"Generate narrative\", or import an existing case from the Case module.",
+      "avatarAlt": "{name} avatar",
+      "avatarGenerating": "Generating avatar",
+      "illustrations": "Illustrations",
+      "generating": "Generating",
+      "illustrationSlot": "Illustration {index} · Placeholder",
+      "illustrationAlt": "Story illustration {index}",
+      "illustrationGenerating": "Generating illustrations…",
+      "illustrationPending": "Illustration {index} · Pending",
+      "conversationGenerating": "Generating doctor-patient dialogue…",
+      "patient": "Patient",
+      "patientPlaceholder": "[Placeholder] Express inner concerns, questions about the diagnosis and worries about daily life in a natural, authentic voice that reflects the patient's own perspective.",
+      "doctor": "Physician",
+      "doctorPlaceholder": "[Placeholder] Respond with listening, empathy and explanation, attending to the patient's emotional needs while conveying medical information with understanding and support.",
+      "sharedDiscussion": "Shared discussion",
+      "sharedDiscussionPlaceholder": "[Placeholder] Both sides gradually build trust, working through treatment options, lifestyle adjustments and shared goals in a narrative of shared decision-making.",
+      "discussionGenerating": "Generating multi-perspective discussion…",
+      "discussionPlaceholder": "[Placeholder] Explore the multiple meanings of illness through the bio-psycho-social model and the patient's narrative, considering both pathophysiology and the impact of illness on identity, roles, family and society.",
+      "empathyView": "Empathy perspective",
+      "empathyPlaceholder": "[Placeholder] Focus on the lived experience of illness, how the patient makes sense of it, and the value and coherence of their account.",
+      "holisticView": "Holistic perspective",
+      "holisticPlaceholder": "[Placeholder] Consider family, cultural and economic factors, support systems and feasible care strategies in the pursuit of whole-person care.",
+      "discussionClosing": "[Placeholder] Move beyond reducing the patient to a \"disease\" and attend to the whole person who is ill, uniting humanistic care with clinical reflection.",
+      "commentGenerating": "Generating expert commentary…",
+      "commentPlaceholder": "[Placeholder] Summarize the key takeaways from this narrative medicine practice, highlight strengths in doctor-patient communication, and reflect on how listening builds trust and understanding.",
+      "reflections": "Insights and reflections",
+      "reflection1": "[Placeholder] Narrative is not merely documentation; it is a vital clinical tool for understanding the experience of illness.",
+      "reflection2": "[Placeholder] Listening itself is therapeutic. Find balance through empathy — scientific rigor alongside human warmth.",
+      "reflection3": "[Placeholder] Weaving the patient's life narrative into clinical reasoning helps shape more realistic, person-centred care plans.",
+      "commentClosing": "[Placeholder] Looking ahead: keep practising narrative listening, carry humanistic care through every stage of clinical practice, and find your own balance between technical precision and compassion.",
+      "storyPlaceholder1": "[Placeholder] Narrate from the patient's point of view, highlighting their inner journey through care, family support, social context, and their understanding and feelings about the illness. Sketch the life beyond the disease through nuanced language.",
+      "storyPlaceholder2": "[Placeholder] Reconstruct the patient's narrative thread in cohesive paragraphs, foregrounding emotional detail and lived experience to provide material for the dialogue and discussion that follow."
+    },
+    "templateText": {
+      "scholar": {
+        "spine": "NARRATIVE MEDICINE · SCHOLAR'S NOTES",
+        "kicker": "NARRATIVE MEDICINE · SCHOLAR'S NOTES",
+        "heroSub": "See the whole person behind the illness through narrative — history, story, dialogue and reflection converge into a clinical humanities record worth reading closely.",
+        "toc": "CONTENTS"
+      },
+      "vermilion": {
+        "wordmark": "NARRATIVE MEDICINE",
+        "heroMeta": "NARRATIVE MEDICINE · VERMILION EDITION",
+        "sub": "See the whole person behind the illness through narrative",
+        "plaque": "VR",
+        "seal": "NM",
+        "edition": "HUMANITIES CLINICAL EDITION · MMXXVI",
+        "railEnd": "END"
+      },
+      "magazine": {
+        "spine": "NARRATIVE MEDICINE · MMXXVI",
+        "wordmark": "NARRATIVE MEDICINE",
+        "sub": "A clinical special on illness, narrative and humanistic care",
+        "edition": "HUMANITIES CLINICAL EDITION · DECEMBER 2026",
+        "quote": "See the whole person behind the illness through narrative — history, story, dialogue and reflection converge here.",
+        "caseTitle": "Case File"
+      },
+      "film": {
+        "ariaLabel": "Narrative medicine sheet (darkroom film template)",
+        "nameplate": "NARRATIVE MEDICINE · DARKROOM NOTES",
+        "footSub": "Every medical history deserves to be fully developed"
+      },
+      "celadon": {
+        "wordmark": "NARRATIVE MEDICINE",
+        "heroMeta": "EXHIBITION CATALOGUE · MMXXVI",
+        "eyebrow": "CLINICAL HUMANITIES EXHIBITION",
+        "sub": "A quiet, considered space for a whole life story",
+        "panelCase": "Case",
+        "panelStory": "Narrative",
+        "panelReason": "Reflection",
+        "portrait": "Portrait"
+      }
+    }
   },
   "audio": {
     "sourcePlaceholder": "Select a text source...",
@@ -581,8 +704,8 @@
     "recordNoPreview": "No content",
     "newRecordBadge": "New",
     "newRecord": "New record",
-    "newRecordHint": "Reset the record ID to 0; the next save creates a new record",
-    "newRecordSuccess": "Switched to a new record",
+    "newRecordHint": "Clears generated content across the eight pages and starts a new record; the next save creates a new record (custom notes and case textbook settings are kept)",
+    "newRecordSuccess": "Cleared content and switched to a new record",
     "save": "Save",
     "saveHint": "Save the current case, story content and avatar link as a new record",
     "saveTeacherOnly": "Only signed-in teachers can save",
@@ -766,6 +889,12 @@
       "publicFlagHint": "Enable to set the record's public field to true",
       "publicUpdateFailed": "Failed to update public status",
       "publicVerifyFailed": "Server did not confirm the public status change. Please refresh and try again",
+      "language": "Language",
+      "languageSection": "Record language",
+      "languageSectionHint": "language is a separate record column and is not part of the JSON source below; it identifies the content language",
+      "languageCreateHint": "Save the record before changing its language",
+      "languageUpdateFailed": "Failed to update record language",
+      "languageVerifyFailed": "Server did not confirm the language change. Please refresh and try again",
       "jsonSource": "Full JSON source",
       "jsonSourceHint": "Expand to edit the entire record directly, useful for advanced fields",
       "jsonSourceSyncHint": "After editing the source, click \"Apply source\" to fill the sections above, then save",
@@ -843,6 +972,69 @@
     "section": "Section",
     "subsection": "Subsection",
     "topic": "Topic"
+  },
+  "caseSection": {
+    "title": "Case",
+    "generate": "Generate case",
+    "empty": "No case generated yet. Click the button below to start."
+  },
+  "storySection": {
+    "generate": "Generate story"
+  },
+  "testSection": {
+    "title": "Test Theory",
+    "generate": "Generate test",
+    "empty": "Click \"Generate test\" to start answering"
+  },
+  "rateSection": {
+    "title": "Evaluation",
+    "generate": "Generate evaluation"
+  },
+  "actSection": {
+    "title": "Interactive Practice",
+    "patientThinking": "Patient is thinking...",
+    "inputPlaceholder": "Enter your question...",
+    "endConsultation": "End consultation",
+    "generatingQuiz": "Generating quiz...",
+    "regenerateQuiz": "Regenerate quiz",
+    "restartConsultation": "Restart consultation",
+    "doctor": "Doctor",
+    "patient": "Patient"
+  },
+  "quiz": {
+    "correctAnswer": "Correct answer",
+    "yourAnswer": "Your answer",
+    "submit": "Submit answers",
+    "correctCount": "{correct} / {total} correct",
+    "retry": "Retry"
+  },
+  "verifySection": {
+    "markdownFormat": "Markdown format",
+    "plainTextFormat": "Plain text format",
+    "emptyHint": "No {title} generated yet. Click the button below to start.",
+    "generateTitle": "Generate {title}",
+    "upstreamFirst": "Complete upstream content first",
+    "generating": "Generating",
+    "pending": "Pending",
+    "generated": "Generated",
+    "verifyingBadge": "Verifying",
+    "fixing": "Fixing",
+    "notVerified": "Not verified",
+    "verified": "Verified",
+    "notPassed": "Not passed",
+    "verifying": "Verifying...",
+    "readyToVerify": "Preparing to verify...",
+    "closeVerify": "Close verification",
+    "verifyAgain": "Verify again",
+    "autoFix": "Auto-correct",
+    "manualFix": "Manual correction",
+    "conclusion": "Verification conclusion",
+    "headingAnalysis": "1. Itemized analysis",
+    "headingIssues": "2. Issue summary",
+    "headingConclusion": "3. Verification conclusion",
+    "conclusionPass": "Pass",
+    "conclusionNeedRevision": "Needs revision",
+    "conclusionFail": "Fail"
   },
   "storySettings": {
     "title": "{scene} Settings"

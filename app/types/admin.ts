@@ -66,31 +66,59 @@ export const studentFormSchema = z.object({
 
 export type StudentFormInput = z.infer<typeof studentFormSchema>
 
-// 管理页保存记录 DTO：records 表包含 id、data（已解析的 jsonb 对象）与 public 布尔列
+// 记录内容语言，与 i18n `language` 一致（BCP 47 标签）；界面路由仍使用 i18n `code`（zh / en）
+export const recordLanguages = ['zh-CN', 'en-US'] as const
+export type RecordLanguage = (typeof recordLanguages)[number]
+
+// 兼容旧值 'zh'/'en' 与下划线写法，统一归一为 BCP 47 标签
+export function normalizeRecordLanguage(value: unknown): RecordLanguage | undefined {
+  if (typeof value !== 'string') return undefined
+  const tag = value.trim().toLowerCase().replace('_', '-')
+  if (tag === 'zh' || tag === 'zh-hans' || tag === 'zh-cn' || tag === 'zh-hans-cn') return 'zh-CN'
+  if (tag === 'en' || tag === 'en-us') return 'en-US'
+  return undefined
+}
+
+export const recordLanguageSchema = z.preprocess(
+  (value) => normalizeRecordLanguage(value) ?? value,
+  z.enum(recordLanguages),
+)
+
+export function isRecordLanguage(value: unknown): value is RecordLanguage {
+  return typeof value === 'string' && (recordLanguages as readonly string[]).includes(value)
+}
+
+// 管理页保存记录 DTO：records 表包含 id、data（已解析的 jsonb 对象）、public 布尔列与 language 文本列
 export interface AdminRecord {
   id: number
   data: Record<string, unknown>
   public: boolean
+  language: RecordLanguage
 }
 
 // data 列固定为 JSON 对象，与建表默认值 '{}' 保持一致
 export const recordDataSchema = z.record(z.string(), z.unknown())
 
-// 新增：data 可选，缺省由服务端写入 '{}'；public 可选，缺省为 false
+// 新增：data 可选，缺省由服务端写入 '{}'；public 可选，缺省为 false；language 可选，缺省为 'zh-CN'
 export const recordCreateSchema = z.object({
   data: recordDataSchema.optional(),
   public: z.boolean().optional(),
+  language: recordLanguageSchema.optional(),
 })
 
-// 修改：允许只提交 data 或 public，但至少要有一个字段
+// 修改：允许只提交 data、public 或 language，但至少要有一个字段
 export const recordUpdateSchema = z
   .object({
     data: recordDataSchema.optional(),
     public: z.boolean().optional(),
+    language: recordLanguageSchema.optional(),
   })
-  .refine((value) => value.data !== undefined || value.public !== undefined, {
-    message: '至少需要提供一个待更新字段',
-  })
+  .refine(
+    (value) => value.data !== undefined || value.public !== undefined || value.language !== undefined,
+    {
+      message: '至少需要提供一个待更新字段',
+    },
+  )
 
 export type RecordCreateInput = z.infer<typeof recordCreateSchema>
 export type RecordUpdateInput = z.infer<typeof recordUpdateSchema>

@@ -1,5 +1,9 @@
 import { isReasoningUIPart, isTextUIPart } from 'ai'
+import type { RecordLanguage } from '~/types/admin'
 import type { StorySubContent } from '~/types/story'
+import { waitForChatReady } from '~/utils/chatReady'
+import { resolveRecordLanguage } from '~/utils/locale'
+import { getContextLabels } from '~/utils/recordContent'
 
 const VERSION = '2026-10-31'
 
@@ -23,24 +27,38 @@ export const useStoryStore = defineStore('story', () => {
   const comment = ref<StorySubContent>({ content: null, reasoning: null })
 
   const { status, lastParts, currentType, lastMessageRole, send } = useChatApi()
+  // 转换翻译时当前写入的目标字段（story 正文 / 对话 / 讨论 / 点评）
+  let translateField: 'story' | 'conversation' | 'discussion' | 'comment' = 'story'
 
   watch(
     () => lastParts.value,
     (parts) => {
       try {
-        if (!['story', 'story-verify', 'story-fix', 'story-conversation', 'story-discussion', 'story-comment'].includes(currentType.value)) return
+        if (
+          ![
+            'story',
+            'story-verify',
+            'story-fix',
+            'story-conversation',
+            'story-discussion',
+            'story-comment',
+            'story-translate',
+          ].includes(currentType.value)
+        ) {
+          return
+        }
         if (!parts.length) return
         if (lastMessageRole.value !== 'assistant') return
         for (const part of parts) {
           if (currentType.value === 'story-verify') {
             handleVerifyPart(part)
-          } else if (currentType.value === 'story-conversation') {
+          } else if (currentType.value === 'story-conversation' || (currentType.value === 'story-translate' && translateField === 'conversation')) {
             useStateStore().story.isReasoning = isReasoningUIPart(part)
             handleSubPart(part, conversation)
-          } else if (currentType.value === 'story-discussion') {
+          } else if (currentType.value === 'story-discussion' || (currentType.value === 'story-translate' && translateField === 'discussion')) {
             useStateStore().story.isReasoning = isReasoningUIPart(part)
             handleSubPart(part, discussion)
-          } else if (currentType.value === 'story-comment') {
+          } else if (currentType.value === 'story-comment' || (currentType.value === 'story-translate' && translateField === 'comment')) {
             useStateStore().story.isReasoning = isReasoningUIPart(part)
             handleSubPart(part, comment)
           } else {
@@ -64,7 +82,7 @@ export const useStoryStore = defineStore('story', () => {
           nextTick(() => verify())
         }
       } else if (currentType.value === 'story-verify' && stateStore.autoFix) {
-        if (verifyResult.value && !/\*\*通过\*\*/.test(verifyResult.value)) {
+        if (verifyResult.value && !/\*\*(通过|Pass)\*\*/i.test(verifyResult.value)) {
           if (!_hasAutoFixed) {
             _hasAutoFixed = true
             nextTick(() => fix())
@@ -198,7 +216,7 @@ export const useStoryStore = defineStore('story', () => {
       type: 'conversation',
       task: 'prompt',
       target: null,
-      excludeTitles: ['医患对话'],
+      excludeTitles: [getContextLabels(resolveRecordLanguage()).conversation],
       hints: [roleHint],
     })
     const model = useModelStore().activeModels.chat
@@ -219,7 +237,7 @@ export const useStoryStore = defineStore('story', () => {
       type: 'discussion',
       task: 'prompt',
       target: null,
-      excludeTitles: ['话题讨论'],
+      excludeTitles: [getContextLabels(resolveRecordLanguage()).discussion],
     })
     const model = useModelStore().activeModels.chat
     send(context.text, {
@@ -239,7 +257,7 @@ export const useStoryStore = defineStore('story', () => {
       type: 'comment',
       task: 'prompt',
       target: null,
-      excludeTitles: ['专家点评'],
+      excludeTitles: [getContextLabels(resolveRecordLanguage()).comment],
     })
     const model = useModelStore().activeModels.chat
     send(context.text, {
@@ -250,6 +268,29 @@ export const useStoryStore = defineStore('story', () => {
       instructions: context.instructions,
       providerOptions: useProviderStore().getProviderOptions(model.provider, stateStore.comment.reasoning),
     })
+  }
+
+  // 将故事正文或其衍生内容（对话/讨论/点评）逐一翻译为目标语言，流式写回对应字段
+  async function translateSection(
+    field: 'story' | 'conversation' | 'discussion' | 'comment',
+    source: string | null | undefined,
+    target: RecordLanguage,
+  ) {
+    if (!source?.trim()) return
+    translateField = field
+    useRecordStore().language = target
+    const instructions = await usePromptStore().getEffectivePrompt('story', 'translate')
+    const stateStore = useStateStore()
+    const model = useModelStore().activeModels.chat
+    send(`<input>\n${source}\n</input>`, {
+      type: 'story-translate',
+      task: 'translate',
+      model,
+      reasoning: stateStore.story.reasoning,
+      instructions,
+      providerOptions: useProviderStore().getProviderOptions(model.provider, stateStore.story.reasoning),
+    })
+    await waitForChatReady(status)
   }
 
   return {
@@ -266,6 +307,7 @@ export const useStoryStore = defineStore('story', () => {
     generate,
     verify,
     fix,
+    translateSection,
     generateConversation,
     generateDiscussion,
     generateComment,

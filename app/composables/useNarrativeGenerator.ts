@@ -10,6 +10,7 @@ export interface NarrativeGeneratorDeps {
 // 叙事医学的生成编排：按 record 的设定顺序串行执行主项及其子任务。
 // useChatApi 是模块级单例，抽到 composable 后多次调用不会新建 Chat 或丢失状态。
 export function useNarrativeGenerator(deps: NarrativeGeneratorDeps) {
+  const { t } = useI18n()
   const caseStore = useCaseStore()
   const stateStore = useStateStore()
   const imageStore = useImageStore()
@@ -116,8 +117,8 @@ export function useNarrativeGenerator(deps: NarrativeGeneratorDeps) {
     const plan = recordStore.getNarrativePlan(deps.getGeneratePlan())
     if (!plan.length) {
       stateStore.toast.add({
-        title: '无法生成叙事',
-        description: '请在「设定」中至少开启一项内容生成',
+        title: t('narrative.generateFailedTitle'),
+        description: t('narrative.generateFailedDesc'),
         color: 'warning',
         icon: 'i-lucide-settings',
       })

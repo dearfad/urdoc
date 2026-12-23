@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await createPgClient()
     .from('records')
-    .select('id, data, public')
+    .select('id, data, public, language')
     .order('id', { ascending: true })
 
   if (error) throwRecordsDbError(error)

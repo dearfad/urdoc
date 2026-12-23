@@ -1,15 +1,22 @@
 import type { CaseContent } from '~/types/case'
+import type { RecordLanguage } from '~/types/admin'
 
 // 全局生成顺序的步骤标识，与八个内容页面一一对应
 export type RecordStepKey = 'case' | 'story' | 'test' | 'act' | 'rate' | 'image' | 'video' | 'audio'
 
-// /api/records 返回的数据库记录；public 标记用于区分公开记录
+// /api/records 返回的数据库记录；public 标记用于区分公开记录，language 为内容语言
 export interface SavedRecord {
   id: number
   public?: boolean
+  language?: RecordLanguage
   data: {
     case?: { content?: CaseContent | null }
-    story?: { content?: string | null }
+    story?: {
+      content?: string | null
+      conversation?: string | null
+      discussion?: string | null
+      comment?: string | null
+    }
     test?: { content?: unknown }
     image?: { avatar?: number | string }
   } | null

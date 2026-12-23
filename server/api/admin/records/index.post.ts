@@ -13,11 +13,11 @@ export default defineEventHandler(async (event) => {
   await requireRecordAdmin(event)
   const input = parseRecordBody(recordCreateSchema, await readBody(event))
 
-  const payload = { data: input.data ?? {}, public: input.public ?? false }
+  const payload = { data: input.data ?? {}, public: input.public ?? false, language: input.language ?? 'zh-CN' }
   const { data, error } = await createPgClient()
     .from('records')
     .insert(payload)
-    .select('id, data, public')
+    .select('id, data, public, language')
     .single()
 
   if (error) throwRecordsDbError(error)

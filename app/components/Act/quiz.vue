@@ -23,7 +23,7 @@
               v-if="phase === 'submitted' && label === q.answer"
               class="shrink-0 text-sm text-[var(--ui-success)]"
             >
-              正确答案
+              {{ t('quiz.correctAnswer') }}
             </span>
             <span
               v-else-if="
@@ -33,7 +33,7 @@
               "
               class="shrink-0 text-sm text-[var(--ui-error)]"
             >
-              你的答案
+              {{ t('quiz.yourAnswer') }}
             </span>
           </div>
         </UButton>
@@ -47,7 +47,7 @@
         :disabled="!canSubmitQuiz"
         @click="$emit('submit')"
       >
-        提交答案
+        {{ t('quiz.submit') }}
       </UButton>
     </div>
     <div
@@ -55,7 +55,9 @@
       class="border-default bg-elevated flex flex-col items-center gap-3 rounded-xl border p-6"
     >
       <div :class="scoreClass" class="text-5xl font-bold">{{ actStore.act.quizScore }}%</div>
-      <div class="text-[var(--ui-text-muted)]">{{ correctCount }} / {{ totalCount }} 题正确</div>
+      <div class="text-[var(--ui-text-muted)]">
+        {{ t('quiz.correctCount', { correct: correctCount, total: totalCount }) }}
+      </div>
     </div>
     <div class="flex justify-center gap-4 pt-2">
       <UButton
@@ -67,7 +69,7 @@
         :disabled="quizLoading"
         @click="$emit('regenerate')"
       >
-        再次出题
+        {{ t('actSection.regenerateQuiz') }}
       </UButton>
       <UButton
         size="sm"
@@ -76,13 +78,15 @@
         icon="i-lucide-refresh-ccw"
         @click="$emit('reset')"
       >
-        重新问诊
+        {{ t('actSection.restartConsultation') }}
       </UButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+const { t } = useI18n()
+
 const props = defineProps({
   phase: {
     type: String,

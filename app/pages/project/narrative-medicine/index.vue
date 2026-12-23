@@ -244,7 +244,7 @@
         </section>
 
         <!-- 叙事医学内容容器（截屏目标：叙事单页）
-             四套模板各自为一个单文件组件，由 Narrative/index.vue 按 templateId 分流 -->
+             五套模板各自为一个单文件组件，由 Narrative/index.vue 按 templateId 分流 -->
         <Narrative :data="data" />
       </div>
 
@@ -276,7 +276,9 @@
                 <span class="text-highlighted block truncate text-xs font-medium">
                   {{ t('narrative.recordLabel', { id: row.id }) }}
                 </span>
-                <span class="text-muted block truncate text-xs">{{ savedRecordPreview(row) }}</span>
+                <span class="text-muted block truncate text-xs">
+                  {{ savedRecordPreview(row, t('flow.recordNoPreview')) }}
+                </span>
               </span>
               <UIcon
                 v-if="selectedPublicRecordId === row.id"
@@ -305,7 +307,9 @@
 <script setup lang="ts">
 import type { NarrativeFlags, NarrativeSectionKey, NarrativeSettingKind } from '~/types/narrative'
 import type { SavedRecord } from '~/types/record'
-import { NARRATIVE_SETTING_SECTIONS, type NarrativeSettingSection } from '~/utils/narrativeSections'
+import { toLocalizedNarrativeSettingSections, type NarrativeSettingSection } from '~/utils/narrativeSections'
+import { toLocalizedNarrativeTemplates } from '~/utils/narrativeTemplates'
+import { toRecordLanguage } from '~/utils/locale'
 import { savedRecordPreview } from '~/utils/recordContent'
 import Narrative from '~/components/Narrative/index.vue'
 
@@ -313,9 +317,10 @@ definePageMeta({
   title: '叙事生成',
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const toast = useToast()
 const recordStore = useRecordStore()
+const recordLanguage = computed(() => toRecordLanguage(locale.value))
 
 // 公开记录（public = true）读取
 const isPublicRecordsOpen = ref(false)
@@ -328,7 +333,9 @@ async function openPublicRecords() {
   isPublicRecordsLoading.value = true
   selectedPublicRecordId.value = null
   try {
-    const response = await $fetch<{ records: SavedRecord[] }>('/api/records', { query: { public: 'true' } })
+    const response = await $fetch<{ records: SavedRecord[] }>('/api/records', {
+      query: { public: 'true', language: recordLanguage.value },
+    })
     // 即便返回列表受会话影响，也只在前端保留 public = true 的记录
     publicRecords.value = (response.records ?? []).filter((row) => row.public === true)
   } catch (error: any) {
@@ -359,9 +366,9 @@ const { disease, data, showPlan, isSettingsOpen, isGenerating, generateNarrative
 
 // 模板选择以注册表解析结果为准，本地脏值或已下线模板自动回退默认模板
 const templateId = computed(() => resolveNarrativeTemplate(narrativeStore.templateId).id)
-const templates = NARRATIVE_TEMPLATES
+const templates = computed(() => toLocalizedNarrativeTemplates(t))
 const isTemplateOpen = ref(false)
-const settingSections = NARRATIVE_SETTING_SECTIONS
+const settingSections = computed(() => toLocalizedNarrativeSettingSections(t))
 
 function selectTemplate(id: string) {
   narrativeStore.setTemplate(id)
@@ -676,6 +683,18 @@ function toggleAll(kind: NarrativeSettingKind) {
   --nm-desk-accent: #d4a95c;
   --nm-desk-on-ink: #141a21;
   --nm-desk-shadow: 0 28px 64px -40px rgb(0 0 0 / 80%);
+}
+
+/* 青瓷：象牙纸 + 釉青点缀 */
+.nm-page[data-nm-template='celadon'] {
+  --nm-page-bg: linear-gradient(165deg, #f2f4ef 0%, #f8f8f4 55%, #eef1eb 100%);
+  --nm-desk-paper: linear-gradient(180deg, rgb(251 250 247 / 94%), rgb(244 246 240 / 88%));
+  --nm-desk-ink: #20302b;
+  --nm-desk-muted: #7c8c84;
+  --nm-desk-line: rgb(32 48 43 / 14%);
+  --nm-desk-accent: #3f6f63;
+  --nm-desk-on-ink: #fbfaf7;
+  --nm-desk-shadow: 0 26px 60px -44px rgb(32 48 43 / 32%);
 }
 
 /* ========== 叙事单页共享结构样式 ==========
