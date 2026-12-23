@@ -1,5 +1,6 @@
 import { getAvatarStore, putAvatarBuffer, recordAvatarKey } from '../../utils/avatar-blob'
 import { createPgClient } from '../../utils/pg'
+import { incrementUsage } from '../../utils/usage'
 
 function throwDbError(error: { message: string; code?: string }): never {
   if (error.code === '42P01') {
@@ -75,5 +76,7 @@ export default defineEventHandler(async (event) => {
     if (!data) throw createError({ statusCode: 404, statusMessage: `记录 #${id} 不存在，无法覆盖保存` })
   }
 
+  // 使用统计：保存成功后计数，waitUntil 不阻塞响应
+  event.waitUntil(incrementUsage('feature:record-save'))
   return { id: recordId }
 })

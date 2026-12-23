@@ -1,5 +1,6 @@
 import { handle as agnes } from './providers/agnes'
 import { handle as comfyui } from './providers/comfyui'
+import { incrementUsage } from '../../utils/usage'
 
 const handlers: Record<string, (body: any) => any> = {
   agnes,
@@ -18,5 +19,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: `不支持的 provider: ${provider}`,
     })
   }
+  // 使用统计：派发时计数，waitUntil 不阻塞响应
+  event.waitUntil(incrementUsage('feature:video'))
   return handler(body)
 })

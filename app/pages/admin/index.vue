@@ -159,6 +159,71 @@
           </div>
         </section>
 
+        <!-- 使用统计 -->
+        <UCard
+          class="animate-rise mt-6"
+          :ui="{ header: 'p-0 sm:p-0', body: 'p-5 sm:p-5' }"
+          style="animation-delay: 0.13s"
+        >
+          <template #header>
+            <div class="flex flex-col gap-3 bg-elevated/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-center gap-3">
+                <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                  <Icon name="i-lucide-chart-no-axes-column-increasing" class="size-5" />
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-base font-semibold leading-tight">{{ t('admin.usage.title') }}</h3>
+                  <p class="text-xs text-muted">{{ t('admin.usage.description') }}</p>
+                </div>
+              </div>
+              <UButton
+                :label="t('admin.usage.refresh')"
+                icon="i-lucide-refresh-cw"
+                color="neutral"
+                variant="ghost"
+                size="sm"
+                class="min-h-11"
+                :loading="usagePending"
+                @click="refreshUsage"
+              />
+            </div>
+          </template>
+
+          <UAlert
+            v-if="usageError"
+            color="error"
+            variant="soft"
+            icon="i-lucide-alert-circle"
+            :title="t('admin.usage.loadFailed')"
+          />
+          <div v-else-if="usageStatus" class="flex flex-col gap-5">
+            <div v-for="group in usageGroups" :key="group.title" class="min-w-0">
+              <h4 class="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">{{ group.title }}</h4>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div
+                  v-for="item in group.items"
+                  :key="item.key"
+                  class="border-default flex min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-2.5"
+                >
+                  <span class="truncate font-mono text-xs">{{ item.key }}</span>
+                  <span class="text-highlighted shrink-0 text-sm font-semibold tabular-nums">{{ item.count }}</span>
+                </div>
+              </div>
+            </div>
+            <div v-if="!usageGroups.length" class="text-muted flex items-center gap-2 py-2 text-sm">
+              <Icon name="i-lucide-inbox" class="size-4" />
+              {{ t('admin.usage.empty') }}
+            </div>
+          </div>
+          <div v-else class="text-muted flex items-center gap-2 py-4 text-sm">
+            <Icon name="i-lucide-loader-circle" class="size-4 animate-spin" />
+            {{ t('admin.usage.loading') }}…
+          </div>
+          <p v-if="usageStatus?.checkedAt" class="text-muted mt-4 text-xs">
+            {{ t('admin.usage.checkedAt') }}: {{ formatDateTime(usageStatus.checkedAt, locale) }}
+          </p>
+        </UCard>
+
         <!-- 记录与存储 -->
         <section class="animate-rise mt-8" style="animation-delay: 0.16s">
           <h2 class="text-highlighted flex items-center gap-2 text-lg font-semibold">
@@ -305,6 +370,7 @@
 import type { BreadcrumbItem } from '@nuxt/ui'
 import type { DbKeepalivePingResult, DbKeepaliveStatus } from '~/types/admin'
 import type { ServiceStatus } from '~/types/github'
+import type { UsageStatus } from '~/types/usage'
 
 definePageMeta({
   title: '管理后台',
@@ -407,6 +473,33 @@ const {
   server: false,
   lazy: true,
   default: () => null,
+})
+
+// 使用统计：页面与功能使用次数，按 key 前缀分组并按次数降序
+const {
+  data: usageStatus,
+  error: usageError,
+  pending: usagePending,
+  refresh: refreshUsage,
+} = useFetch<UsageStatus>('/api/admin/usage', {
+  key: 'admin-usage',
+  server: false,
+  lazy: true,
+})
+
+const usageGroups = computed(() => {
+  const items = usageStatus.value?.items ?? []
+  const toGroup = (prefix: string) =>
+    items
+      .filter((item) => item.key.startsWith(prefix))
+      .map((item) => ({ key: item.key.slice(prefix.length), count: item.count }))
+      .sort((a, b) => b.count - a.count)
+  const pages = toGroup('page:')
+  const features = toGroup('feature:')
+  const groups: { title: string; items: { key: string; count: number }[] }[] = []
+  if (pages.length) groups.push({ title: t('admin.usage.pages'), items: pages })
+  if (features.length) groups.push({ title: t('admin.usage.features'), items: features })
+  return groups
 })
 
 const cleanupOpen = ref(false)

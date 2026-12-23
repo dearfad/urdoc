@@ -18,261 +18,242 @@
 
     <template #body>
       <div class="p-4 sm:p-6 lg:p-8">
-        <!-- 欢迎横幅 -->
-        <section
-          class="animate-rise relative overflow-hidden rounded-2xl border border-muted bg-elevated/40 px-5 py-7 sm:px-8 sm:py-9"
-          style="animation-delay: 0.02s"
-        >
-          <div class="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-primary/15 blur-3xl"></div>
-          <div class="pointer-events-none absolute -bottom-28 left-1/4 size-56 rounded-full bg-secondary/10 blur-3xl"></div>
+        <div class="mx-auto w-full max-w-5xl">
+          <!-- 未登录：编辑式两栏，身份说明 + 登录卡 -->
+          <div v-if="!loggedIn" class="animate-rise grid gap-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16">
+            <!-- 左栏：产品身份与登录方式 -->
+            <section aria-labelledby="user-title" class="flex flex-col">
+              <p class="mono text-xs text-muted">{{ t('user.eyebrow') }}</p>
+              <h1
+                id="user-title"
+                class="text-highlighted mt-4 text-3xl leading-[1.2] font-semibold tracking-tight text-balance sm:text-4xl"
+              >
+                {{ t('user.heroTitle') }}
+              </h1>
+              <p class="text-muted mt-3 max-w-md text-sm leading-[1.7] sm:text-base">
+                {{ t('user.heroDescription') }}
+              </p>
 
-          <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex items-center gap-4 sm:gap-5">
-              <div class="relative shrink-0">
-                <div
-                  class="from-primary to-primary/70 flex size-16 items-center justify-center rounded-2xl bg-linear-to-br shadow-lg shadow-primary/20 sm:size-20"
-                >
-                  <Icon name="i-lucide-user" class="size-8 text-white sm:size-10" />
+              <!-- 登录方式：细线分隔的清单 -->
+              <dl class="mt-10 divide-y divide-default border-y border-default">
+                <div v-for="role in roleNotes" :key="role.value" class="py-4">
+                  <dt class="text-highlighted flex items-center gap-2 text-sm font-medium">
+                    <Icon :name="role.icon" class="text-muted size-4" />
+                    {{ role.label }}
+                  </dt>
+                  <dd class="text-muted mt-1.5 pl-6 text-xs leading-relaxed">{{ role.description }}</dd>
                 </div>
-                <span
-                  v-if="loggedIn"
-                  class="border-default bg-success absolute -bottom-1 -right-1 size-4 rounded-full border-[3px]"
-                ></span>
-              </div>
-              <div class="min-w-0">
-                <p class="text-primary mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
-                  <Icon name="i-lucide-shield-check" class="size-3.5" />
-                  {{ t('user.heroEyebrow') }}
-                </p>
-                <h1 class="text-highlighted text-2xl font-bold tracking-tight sm:text-3xl">
-                  {{ loggedIn ? displayUserName() : t('user.heroTitle') }}
-                </h1>
-                <p class="text-muted mt-2 max-w-xl text-sm leading-relaxed sm:text-base">
-                  {{ loggedIn ? t('user.loggedIn') : t('user.heroDescription') }}
-                </p>
-              </div>
-            </div>
+              </dl>
 
-            <UBadge
-              v-if="loggedIn"
-              :label="t('user.sessionActive')"
-              color="success"
-              variant="subtle"
-              icon="i-lucide-circle-check"
-              size="lg"
-              class="w-fit shrink-0"
-            />
+              <div class="text-muted mt-6 flex items-start gap-2 text-xs leading-relaxed">
+                <Icon name="i-lucide-shield-check" class="mt-0.5 size-4 shrink-0" />
+                <span>{{ t('user.loginSecurityHint') }}</span>
+              </div>
+            </section>
+
+            <!-- 右栏：登录卡，病例单式头部 -->
+            <UCard :ui="{ body: 'p-6 sm:p-8' }">
+              <div class="flex items-baseline justify-between gap-4 border-b border-default pb-4">
+                <h2 class="mono text-sm font-medium text-primary">SIGN IN / 01</h2>
+                <p class="mono text-xs text-muted">URDOC · CSTAR</p>
+              </div>
+
+              <div class="pt-6">
+                <UTabs v-model="activeLoginTab" :items="loginTabs" :content="true" class="w-full">
+                  <template #content="{ item }">
+                    <div class="pt-5">
+                      <p class="text-muted mb-6 text-sm leading-relaxed">
+                        <span class="text-highlighted font-medium">{{ t(loginHint.titleKey) }}</span>
+                        {{ loginHint.description }}
+                      </p>
+
+                      <!-- 学生登录：姓名 + 学号，免密 -->
+                      <UForm
+                        v-if="item.value === 'student'"
+                        :state="student"
+                        class="space-y-5"
+                        @submit="handleLogin('student')"
+                      >
+                        <UFormField name="name" :label="t('user.name')" required>
+                          <UInput
+                            v-model="student.name"
+                            :placeholder="t('user.namePlaceholder')"
+                            size="lg"
+                            icon="i-lucide-user"
+                            autocomplete="name"
+                            class="w-full"
+                            :disabled="loading"
+                          />
+                        </UFormField>
+
+                        <UFormField name="studentNumber" :label="t('user.studentNumber')" required>
+                          <UInput
+                            v-model="student.studentNumber"
+                            :placeholder="t('user.studentNumberPlaceholder')"
+                            size="lg"
+                            icon="i-lucide-hash"
+                            autocomplete="off"
+                            class="mono w-full"
+                            :disabled="loading"
+                          />
+                        </UFormField>
+
+                        <UAlert
+                          v-if="error"
+                          :description="error"
+                          color="error"
+                          variant="subtle"
+                          icon="i-lucide-alert-circle"
+                        />
+
+                        <UButton
+                          type="submit"
+                          :label="t('user.login')"
+                          :loading="loading"
+                          block
+                          size="lg"
+                          icon="i-lucide-log-in"
+                          class="mt-1"
+                        />
+                      </UForm>
+
+                      <!-- 教师登录：仅密码，密码由服务端环境变量配置 -->
+                      <UForm
+                        v-else-if="item.value === 'teacher'"
+                        :state="teacher"
+                        class="space-y-5"
+                        @submit="handleLogin('teacher')"
+                      >
+                        <UFormField name="password" :label="t('user.password')" required>
+                          <UInput
+                            v-model="teacher.password"
+                            type="password"
+                            :placeholder="t('user.passwordPlaceholder')"
+                            size="lg"
+                            icon="i-lucide-lock"
+                            autocomplete="current-password"
+                            class="w-full"
+                            :disabled="loading"
+                          />
+                        </UFormField>
+
+                        <UAlert
+                          v-if="error"
+                          :description="error"
+                          color="error"
+                          variant="subtle"
+                          icon="i-lucide-alert-circle"
+                        />
+
+                        <UButton
+                          type="submit"
+                          :label="t('user.login')"
+                          :loading="loading"
+                          block
+                          size="lg"
+                          icon="i-lucide-log-in"
+                          class="mt-1"
+                        />
+                      </UForm>
+
+                      <!-- 管理员登录：仅密码，密码由 NUXT_ADMIN_PASSWORD 配置 -->
+                      <UForm v-else :state="admin" class="space-y-5" @submit="handleLogin('admin')">
+                        <UFormField name="password" :label="t('user.password')" required>
+                          <UInput
+                            v-model="admin.password"
+                            type="password"
+                            :placeholder="t('user.passwordPlaceholder')"
+                            size="lg"
+                            icon="i-lucide-lock-keyhole"
+                            autocomplete="current-password"
+                            class="w-full"
+                            :disabled="loading"
+                          />
+                        </UFormField>
+
+                        <UAlert
+                          v-if="error"
+                          :description="error"
+                          color="error"
+                          variant="subtle"
+                          icon="i-lucide-alert-circle"
+                        />
+
+                        <UButton
+                          type="submit"
+                          :label="t('user.login')"
+                          :loading="loading"
+                          block
+                          size="lg"
+                          icon="i-lucide-log-in"
+                          class="mt-1"
+                        />
+                      </UForm>
+                    </div>
+                  </template>
+                </UTabs>
+              </div>
+
+              <div class="mono text-muted mt-6 flex items-center justify-between border-t border-default pt-4 text-xs">
+                <span>C → S → T → A → R</span>
+                <span>{{ t('user.cardMetaRight') }}</span>
+              </div>
+            </UCard>
           </div>
-        </section>
 
-        <!-- 账户 / 登录卡片 -->
-        <section class="animate-rise mt-6" style="animation-delay: 0.08s">
-          <UCard :ui="{ header: 'p-0 sm:p-0', body: 'p-5 sm:p-7' }">
-            <template #header>
-              <div class="bg-elevated flex items-center gap-3 border-b border-muted px-5 py-4 sm:px-7">
-                <div class="bg-primary/10 flex size-9 shrink-0 items-center justify-center rounded-lg">
-                  <Icon name="i-lucide-shield" class="text-primary size-5" />
+          <!-- 已登录：账户单 -->
+          <div v-else class="animate-rise mx-auto max-w-2xl">
+            <UCard :ui="{ body: 'p-6 sm:p-8' }">
+              <div class="flex items-baseline justify-between gap-4 border-b border-default pb-4">
+                <h2 class="mono text-sm font-medium text-primary">ACCOUNT / 01</h2>
+                <p class="mono text-xs text-muted">URDOC · CSTAR</p>
+              </div>
+
+              <div class="flex items-center gap-4 pt-6">
+                <div
+                  class="border-primary/15 bg-primary/5 flex size-14 shrink-0 items-center justify-center rounded-full border"
+                >
+                  <Icon name="i-lucide-user" class="text-primary size-7" />
                 </div>
                 <div class="min-w-0">
-                  <h2 class="text-highlighted font-semibold leading-tight">
-                    {{ t('user.accountManagement') }}
-                  </h2>
-                  <p class="text-muted text-xs">
-                    {{ loggedIn ? t('user.accountOverviewDescription') : t('user.authCardDescription') }}
+                  <div class="text-highlighted flex flex-wrap items-center gap-2 text-lg font-semibold">
+                    {{ displayUserName() }}
+                    <UBadge :color="roleBadgeColor(currentUser?.role)" variant="subtle" size="sm">
+                      {{ roleLabel(currentUser?.role) }}
+                    </UBadge>
+                  </div>
+                  <p v-if="currentUser?.role === 'student'" class="mono text-muted mt-1 text-xs tabular-nums">
+                    {{ t('user.studentNumber') }} {{ currentUser?.studentNumber }}
                   </p>
                 </div>
               </div>
-            </template>
 
-            <!-- 已登录状态 -->
-            <div v-if="loggedIn" class="space-y-6">
-              <div class="bg-elevated/50 rounded-xl border border-muted p-4 sm:p-5">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div class="flex items-center gap-4">
-                    <div
-                      class="from-primary/15 to-secondary/15 flex size-14 shrink-0 items-center justify-center rounded-full bg-linear-to-br ring-1 ring-primary/20"
-                    >
-                      <Icon name="i-lucide-user" class="text-primary size-7" />
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-highlighted flex flex-wrap items-center gap-2 text-lg font-semibold">
-                        {{ displayUserName() }}
-                        <UBadge :color="roleBadgeColor(session.user?.role)" variant="subtle" size="sm">
-                          {{ roleLabel(session.user?.role) }}
-                        </UBadge>
-                      </div>
-                      <div class="text-muted mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
-                        <span v-if="session.user?.role === 'student'" class="inline-flex items-center gap-1.5">
-                          <Icon name="i-lucide-hash" class="size-3.5" />
-                          {{ t('user.studentNumber') }}：{{ session.user?.studentNumber }}
-                        </span>
-                        <span class="text-success inline-flex items-center gap-1.5">
-                          <Icon name="i-lucide-circle-check" class="size-3.5" />
-                          {{ t('user.online') }}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+              <div class="mt-6 flex flex-col gap-4 border-t border-default pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <span class="text-highlighted inline-flex items-center gap-2 text-sm font-medium">
+                    <span class="bg-success size-2 rounded-full"></span>
+                    {{ t('user.online') }}
+                  </span>
+                  <p class="text-muted mt-1 text-xs">{{ t('user.logoutHint') }}</p>
                 </div>
-              </div>
-
-              <div class="border-t border-muted pt-5">
                 <UButton
                   :label="t('user.logout')"
                   color="error"
                   variant="outline"
                   size="lg"
                   icon="i-lucide-log-out"
+                  class="shrink-0"
                   @click="showLogoutConfirm = true"
                 />
-                <p class="text-muted mt-3 text-xs">{{ t('user.logoutHint') }}</p>
               </div>
-            </div>
 
-            <!-- 未登录状态 - 身份切换登录 -->
-            <div v-else class="mx-auto max-w-xl">
-              <UTabs v-model="activeLoginTab" :items="loginTabs" :content="true" class="w-full">
-                <template #content="{ item }">
-                  <div class="pt-6">
-                    <UAlert
-                      :description="loginHint.description"
-                      :icon="loginHint.icon"
-                      :color="loginHint.color"
-                      variant="soft"
-                      class="mb-6"
-                    />
-
-                    <!-- 学生登录：姓名 + 学号，免密 -->
-                    <UForm
-                      v-if="item.value === 'student'"
-                      :state="student"
-                      class="space-y-5"
-                      @submit="handleLogin('student')"
-                    >
-                      <UFormField name="name" :label="t('user.name')" required>
-                        <UInput
-                          v-model="student.name"
-                          :placeholder="t('user.namePlaceholder')"
-                          size="lg"
-                          icon="i-lucide-user"
-                          autocomplete="name"
-                          class="w-full"
-                          :disabled="loading"
-                        />
-                      </UFormField>
-
-                      <UFormField name="studentNumber" :label="t('user.studentNumber')" required>
-                        <UInput
-                          v-model="student.studentNumber"
-                          :placeholder="t('user.studentNumberPlaceholder')"
-                          size="lg"
-                          icon="i-lucide-hash"
-                          class="w-full"
-                          :disabled="loading"
-                        />
-                      </UFormField>
-
-                      <UAlert
-                        v-if="error"
-                        :description="error"
-                        color="error"
-                        variant="subtle"
-                        icon="i-lucide-alert-circle"
-                      />
-
-                      <UButton
-                        type="submit"
-                        :label="t('user.login')"
-                        :loading="loading"
-                        block
-                        size="lg"
-                        icon="i-lucide-log-in"
-                      />
-                    </UForm>
-
-                    <!-- 教师登录：仅密码，密码由服务端环境变量配置 -->
-                    <UForm
-                      v-else-if="item.value === 'teacher'"
-                      :state="teacher"
-                      class="space-y-5"
-                      @submit="handleLogin('teacher')"
-                    >
-                      <UFormField name="password" :label="t('user.password')" required>
-                        <UInput
-                          v-model="teacher.password"
-                          type="password"
-                          :placeholder="t('user.passwordPlaceholder')"
-                          size="lg"
-                          icon="i-lucide-lock"
-                          autocomplete="current-password"
-                          class="w-full"
-                          :disabled="loading"
-                        />
-                      </UFormField>
-
-                      <UAlert
-                        v-if="error"
-                        :description="error"
-                        color="error"
-                        variant="subtle"
-                        icon="i-lucide-alert-circle"
-                      />
-
-                      <UButton
-                        type="submit"
-                        :label="t('user.login')"
-                        :loading="loading"
-                        block
-                        size="lg"
-                        icon="i-lucide-log-in"
-                      />
-                    </UForm>
-
-                    <!-- 管理员登录：仅密码，密码由 NUXT_ADMIN_PASSWORD 配置 -->
-                    <UForm v-else :state="admin" class="space-y-5" @submit="handleLogin('admin')">
-                      <UFormField name="password" :label="t('user.password')" required>
-                        <UInput
-                          v-model="admin.password"
-                          type="password"
-                          :placeholder="t('user.passwordPlaceholder')"
-                          size="lg"
-                          icon="i-lucide-lock-keyhole"
-                          autocomplete="current-password"
-                          class="w-full"
-                          :disabled="loading"
-                        />
-                      </UFormField>
-
-                      <UAlert
-                        v-if="error"
-                        :description="error"
-                        color="error"
-                        variant="subtle"
-                        icon="i-lucide-alert-circle"
-                      />
-
-                      <UButton
-                        type="submit"
-                        :label="t('user.login')"
-                        :loading="loading"
-                        block
-                        size="lg"
-                        icon="i-lucide-log-in"
-                      />
-                    </UForm>
-                  </div>
-                </template>
-              </UTabs>
-
-              <div
-                class="text-muted mt-6 flex items-center justify-center gap-2 border-t border-muted pt-5 text-center text-xs"
-              >
-                <Icon name="i-lucide-shield-check" class="text-success size-4 shrink-0" />
-                <span>{{ t('user.loginSecurityHint') }}</span>
+              <div class="mono text-muted mt-6 flex items-center justify-between border-t border-default pt-4 text-xs">
+                <span>C → S → T → A → R</span>
+                <span>{{ t('user.cardMetaRight') }}</span>
               </div>
-            </div>
-          </UCard>
-        </section>
+            </UCard>
+          </div>
+        </div>
       </div>
     </template>
   </UDashboardPanel>
@@ -323,36 +304,50 @@ const items = computed<BreadcrumbItem[]>(() => [
 const { fetch: fetchSession, clear, session, loggedIn } = useUserSession()
 const toast = useToast()
 
+// 模板统一用 currentUser 访问，避免 session.value 可空告警
+const currentUser = computed(() => session.value?.user ?? null)
+
 type LoginTab = 'student' | 'teacher' | 'admin'
 
+// tab 用短角色名，避免 400px 卡宽下标签被截断；完整说明由左栏清单与下方提示承载
 const loginTabs = computed(() => [
-  { label: t('user.studentLogin'), value: 'student', icon: 'i-lucide-graduation-cap' },
-  { label: t('user.teacherLogin'), value: 'teacher', icon: 'i-lucide-briefcase' },
-  { label: t('user.adminLogin'), value: 'admin', icon: 'i-lucide-shield-check' },
+  { label: t('user.student'), value: 'student', icon: 'i-lucide-graduation-cap' },
+  { label: t('user.teacher'), value: 'teacher', icon: 'i-lucide-briefcase' },
+  { label: t('user.admin'), value: 'admin', icon: 'i-lucide-shield-check' },
 ])
 
 const activeLoginTab = ref<LoginTab>('student')
 
+// 登录方式清单：与首页 CSTAR 编号一致的单色线图标
+const roleNotes = computed(() => [
+  {
+    label: t('user.studentLogin'),
+    value: 'student',
+    icon: 'i-lucide-graduation-cap',
+    description: t('user.studentLoginDesc'),
+  },
+  {
+    label: t('user.teacherLogin'),
+    value: 'teacher',
+    icon: 'i-lucide-briefcase',
+    description: t('user.teacherLoginDesc'),
+  },
+  {
+    label: t('user.adminLogin'),
+    value: 'admin',
+    icon: 'i-lucide-shield-check',
+    description: t('user.adminLoginDesc'),
+  },
+])
+
 const loginHint = computed(() => {
   switch (activeLoginTab.value) {
     case 'student':
-      return {
-        icon: 'i-lucide-info',
-        color: 'primary' as const,
-        description: t('user.studentLoginDesc'),
-      }
+      return { titleKey: 'user.studentLogin', description: t('user.studentLoginDesc') }
     case 'admin':
-      return {
-        icon: 'i-lucide-shield-check',
-        color: 'warning' as const,
-        description: t('user.adminLoginDesc'),
-      }
+      return { titleKey: 'user.adminLogin', description: t('user.adminLoginDesc') }
     default:
-      return {
-        icon: 'i-lucide-key-round',
-        color: 'secondary' as const,
-        description: t('user.teacherLoginDesc'),
-      }
+      return { titleKey: 'user.teacherLogin', description: t('user.teacherLoginDesc') }
   }
 })
 
@@ -429,10 +424,15 @@ async function handleLogin(role: LoginTab) {
 </script>
 
 <style scoped>
+.mono {
+  font-family: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Noto Sans SC', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
 @keyframes user-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -441,7 +441,7 @@ async function handleLogin(role: LoginTab) {
 }
 
 .animate-rise {
-  animation: user-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: user-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

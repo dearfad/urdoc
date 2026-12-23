@@ -1,5 +1,6 @@
 import { handle as aisdk } from './providers/aisdk'
 import { handle as comfyui } from './providers/comfyui'
+import { incrementUsage } from '../../utils/usage'
 
 const handlers: Record<string, (body: any) => any> = {
   aisdk,
@@ -20,5 +21,7 @@ export default defineEventHandler(async (event) => {
     String(provider).toLowerCase() === 'custom' &&
     String(body?.model?.name ?? '').trim().toLowerCase() === 'comfyui'
   const handler = isComfyUI ? comfyui : handlers[provider] || handlers.aisdk
+  // 使用统计：派发时计数，waitUntil 不阻塞流式响应
+  event.waitUntil(incrementUsage('feature:chat'))
   return handler(body)
 })

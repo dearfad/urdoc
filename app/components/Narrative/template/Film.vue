@@ -1,6 +1,6 @@
 <template>
   <!-- 深色胶片风叙事单页：自包含组件，全部样式在本文件 <style> 内实现。
-       区块渲染复用 Section.vue 及其数据块（数据契约，与模板视觉解耦）。
+       区块渲染复用 NarrativeBlockContent.vue 及其数据块（数据契约，与模板视觉解耦）。
        根节点必须保留 id="nm-sheet" 与 data-nm-template="film"，
        供 ButtonCapture 截屏定位与页面 data-nm-template 分流。 -->
   <article
@@ -9,11 +9,6 @@
     data-nm-template="film"
     aria-label="叙事医学界面（深色胶片模板）"
   >
-    <!-- 暗房灯光：顶部暖金光晕 + 两侧冷光 -->
-    <div class="ns-glow ns-glow-top pointer-events-none absolute -top-32 left-1/2 h-72 w-[90%] -translate-x-1/2 rounded-full blur-3xl" />
-    <div class="ns-glow ns-glow-left pointer-events-none absolute top-1/3 -left-24 h-64 w-64 rounded-full blur-3xl" />
-    <div class="ns-glow ns-glow-right pointer-events-none absolute -right-20 bottom-24 h-56 w-56 rounded-full blur-3xl" />
-
     <!-- 胶片颗粒噪点层 -->
     <div class="ns-grain pointer-events-none absolute inset-0" aria-hidden="true" />
 
@@ -121,16 +116,16 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
   --ns-frame-border: rgba(230, 225, 214, 0.12);
   --ns-frame-head: rgba(212, 169, 92, 0.07);
 
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 169, 92, 0.08), transparent 60%),
-    linear-gradient(180deg, #10151c 0%, var(--ns-bg) 45%, #0a0e13 100%);
+  background: linear-gradient(180deg, #10151c 0%, var(--ns-bg) 45%, #0a0e13 100%);
   border-radius: 1.25rem;
   color: var(--ns-ink);
   box-shadow:
     0 40px 90px -40px rgba(0, 0, 0, 0.8),
     0 0 0 1px rgba(230, 225, 214, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  animation: ns-fade-in 0.9s ease-out both;
+  /* fill-mode 用 backwards 而非 both：播完不残留 transform，
+     时长与 easing 对齐共享层 .nm-sheet 的单次入场 */
+  animation: ns-fade-in 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes ns-fade-in {
@@ -142,17 +137,6 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
     opacity: 1;
     transform: translateY(0) scale(1);
   }
-}
-
-/* ========== 暗房灯光与颗粒 ========== */
-.ns-glow-top {
-  background: radial-gradient(circle, rgba(212, 169, 92, 0.16), transparent 70%);
-}
-.ns-glow-left {
-  background: radial-gradient(circle, rgba(56, 130, 169, 0.1), transparent 70%);
-}
-.ns-glow-right {
-  background: radial-gradient(circle, rgba(160, 84, 60, 0.09), transparent 70%);
 }
 
 /* 噪点：SVG feTurbulence 内联为 data URI，无外部资源 */
@@ -203,10 +187,7 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
   font-weight: 800;
   letter-spacing: 0.02em;
   line-height: 1.25;
-  background: linear-gradient(180deg, #f5efe2, var(--ns-gold));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--ns-ink);
   text-wrap: balance;
 }
 
@@ -259,13 +240,11 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
   border: 1px solid rgba(212, 169, 92, 0.45);
   background: linear-gradient(160deg, rgba(212, 169, 92, 0.18), rgba(212, 169, 92, 0.05));
   color: var(--ns-gold);
-  box-shadow: 0 0 18px -6px rgba(212, 169, 92, 0.5);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition: border-color 150ms ease;
 }
 
 .ns-stop:hover .ns-node {
-  transform: scale(1.08);
-  box-shadow: 0 0 26px -4px rgba(212, 169, 92, 0.65);
+  border-color: rgba(212, 169, 92, 0.75);
 }
 
 .ns-wire {
@@ -279,13 +258,11 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
   border-radius: 0.9rem;
   background: var(--ns-frame-bg);
   backdrop-filter: blur(8px);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+  transition: border-color 150ms ease;
 }
 
 .ns-stop:hover .ns-frame {
   border-color: rgba(212, 169, 92, 0.35);
-  box-shadow: 0 18px 44px -28px rgba(212, 169, 92, 0.35);
-  transform: translateY(-2px);
 }
 
 .ns-frame-head {
@@ -335,30 +312,6 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
 /* ========== 复用区块的内容重着色 ==========
    BlockContent.vue 沿用 nm-* 类名，这里在 .ns-sheet 作用域内
    用高优先级选择器覆盖为深色胶片配色，不修改任何共享组件。 */
-.ns-sheet :deep(.nm-card-root),
-.ns-sheet :deep(.nm-card-head),
-.ns-sheet :deep(.nm-card-body) {
-  background: transparent !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-
-/* 卡片头部（图标 + 标题 + 徽章）由本组件的帧头替代，整体隐藏避免重复标题 */
-.ns-sheet :deep(.nm-card-head) {
-  display: none !important;
-}
-
-.ns-sheet :deep(.nm-icon) {
-  background: linear-gradient(160deg, rgba(212, 169, 92, 0.3), rgba(212, 169, 92, 0.08)) !important;
-  box-shadow: none !important;
-}
-
-/* 区块顶部装饰线：改为金色细线，替代学术手札的章节分隔 */
-.ns-sheet :deep(.nm-block-accent) {
-  background: linear-gradient(90deg, transparent, rgba(212, 169, 92, 0.55), transparent) !important;
-  height: 1px !important;
-}
-
 /* 病例字段 */
 .ns-sheet :deep(.nm-field-label) {
   color: var(--ns-gold) !important;
@@ -372,7 +325,9 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
 /* 头像：金色取景环 */
 .ns-sheet :deep(.nm-avatar) {
   background: #161c24 !important;
-  box-shadow: 0 0 0 2px rgba(212, 169, 92, 0.5), 0 18px 40px -20px rgba(0, 0, 0, 0.8) !important;
+  box-shadow:
+    0 0 0 2px rgba(212, 169, 92, 0.5),
+    0 18px 40px -20px rgba(0, 0, 0, 0.8) !important;
 }
 
 .ns-sheet :deep(.nm-avatar-ring) {
@@ -387,35 +342,6 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
 /* 页面容器背景：film 模板下 nm-page 为深色，避免浅色页面底色透出 */
 :global(.nm-page[data-nm-template='film']) {
   background: linear-gradient(180deg, #10151c 0%, #0a0e13 100%);
-}
-
-/* 控制区文字与按钮适配深色底 */
-:global(.nm-page[data-nm-template='film'] .nm-control-label) {
-  color: var(--ns-ink, #e6e1d6);
-}
-
-:global(.nm-page[data-nm-template='film'] .nm-control-line-left),
-:global(.nm-page[data-nm-template='film'] .nm-control-line-right) {
-  background: linear-gradient(90deg, transparent, rgba(212, 169, 92, 0.5));
-}
-
-:global(.nm-page[data-nm-template='film'] .nm-control-line-right) {
-  background: linear-gradient(90deg, rgba(212, 169, 92, 0.5), transparent);
-}
-
-:global(.nm-page[data-nm-template='film'] .nm-control-input) {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(230, 225, 214, 0.16);
-  color: #e6e1d6;
-}
-
-:global(.nm-page[data-nm-template='film'] .nm-control-btn) {
-  border-color: rgba(230, 225, 214, 0.16);
-  color: #e6e1d6;
-}
-
-:global(.nm-page[data-nm-template='film'] .nm-generate-btn) {
-  background: linear-gradient(135deg, #b8863b, #d4a95c);
 }
 
 /* 占位文字 */
@@ -468,9 +394,7 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
 }
 
 .ns-sheet :deep(.nm-bubble:hover) {
-  transform: translateY(-2px) !important;
   border-color: rgba(212, 169, 92, 0.35) !important;
-  box-shadow: 0 14px 32px -22px rgba(212, 169, 92, 0.4) !important;
 }
 
 .ns-sheet :deep(.nm-bubble-label) {
@@ -540,13 +464,6 @@ const visibleBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => props.da
 @media (prefers-reduced-motion: reduce) {
   .ns-sheet {
     animation: none;
-  }
-
-  .ns-stop:hover .ns-node,
-  .ns-stop:hover .ns-frame,
-  .ns-sheet :deep(.nm-bubble:hover) {
-    transform: none;
-    transition: none;
   }
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <!-- 显示模板「学术手札」：靛蓝墨色 × 鎏金点缀的学术典藏版式。
-       巨型刊号水印、衬线巨标题、渐隐鎏金分隔线、章节编号系统与左侧锚点目录，
-       正文双栏编辑式排版，随滚动浮现。
+       巨型刊号水印、衬线巨标题、鎏金分隔线、章节编号系统与左侧锚点目录，
+       正文双栏编辑式排版；入场动画由共享层 .nm-sheet 统一承担。
        根节点必须保留 id="nm-sheet" 与 data-nm-template，供截屏与全屏定位。
        全部样式内嵌于本文件，不依赖全局 CSS；
        BlockContent 复用的 nm-* 类在 .nm-scholar 作用域内以普通后代选择器重着色。 -->
@@ -11,11 +11,7 @@
     data-nm-template="scholar"
     aria-label="叙事医学界面"
   >
-    <!-- 装饰层：鎏金光晕 + 巨型刊号水印 + 侧缘竖排刊名 -->
-    <div class="nm-glow nm-glow-top pointer-events-none absolute -top-40 left-1/2 h-80 w-[95%] -translate-x-1/2 rounded-full blur-3xl" />
-    <div class="nm-glow nm-glow-left pointer-events-none absolute top-1/3 -left-28 h-72 w-72 rounded-full blur-3xl" />
-    <div class="nm-glow nm-glow-right pointer-events-none absolute -right-24 bottom-16 h-64 w-64 rounded-full blur-3xl" />
-
+    <!-- 装饰层：巨型刊号水印 + 侧缘竖排刊名 -->
     <span class="nm-watermark" aria-hidden="true">NM</span>
     <span class="nm-spine" aria-hidden="true">叙事医学 · NARRATIVE MEDICINE</span>
 
@@ -33,13 +29,12 @@
         <!-- 鎏金渐隐分隔线 -->
         <div class="nm-rule" aria-hidden="true">
           <span class="nm-rule-line" />
-          <UIcon name="i-lucide-sparkles" class="nm-rule-gem" />
+          <span class="nm-rule-gem" aria-hidden="true" />
           <span class="nm-rule-line nm-rule-line-rev" />
         </div>
 
         <p class="nm-hero-sub">
-          以叙事之名，看见疾病中完整的人——病史、故事、对话与思辨在此交汇，
-          共同构成一份值得被细读的临床人文档案。
+          以叙事之名，看见疾病中完整的人——病史、故事、对话与思辨在此交汇， 共同构成一份值得被细读的临床人文档案。
         </p>
       </header>
 
@@ -47,11 +42,7 @@
         <!-- 锚点目录：移动端隐藏，桌面端由脚本驱动跟随滚动。
              滚动容器（.nm-page / 全屏容器）自身滚动时 sticky 失效，
              故目录同时标记 data-scroll-rail，供全屏 CSS 改为随卡片滚动的 sticky 目录。 -->
-        <nav
-          class="nm-toc hidden w-36 shrink-0 flex-col gap-1 lg:flex"
-          data-scroll-rail="toc"
-          aria-label="章节目录"
-        >
+        <nav class="nm-toc hidden w-36 shrink-0 flex-col gap-1 lg:flex" data-scroll-rail="toc" aria-label="章节目录">
           <p class="nm-toc-title">目 录</p>
           <button
             v-for="(block, index) in visibleBlocks"
@@ -78,7 +69,6 @@
             class="nm-block nm-chapter group relative"
             :data-nm-section="block.key"
             :data-nm-index="String(index + 1).padStart(2, '0')"
-            :style="`--nm-delay:${index * 90}ms`"
           >
             <header class="nm-chapter-head flex items-end justify-between gap-4">
               <div class="flex items-baseline gap-3">
@@ -171,40 +161,19 @@ onBeforeUnmount(() => observer?.disconnect())
   --nm-sheet-ring: rgb(201 162 39 / 30%);
   --nm-sheet-radius: 1rem;
 
-  --nm-title-bg: linear-gradient(100deg, #1e2a5a 0%, #2c3a78 45%, #8a6d1f 100%);
-  --nm-title-weight: 800;
-  --nm-title-tracking: -0.02em;
-  --nm-title-shadow: none;
-  --nm-nameplate-font: ui-serif, Georgia, 'Times New Roman', serif;
-  --nm-nameplate-bg: none;
-  --nm-nameplate-color: #1e2a5a;
-  --nm-nameplate-tracking: 0.3em;
-  --nm-nameplate-sub-tracking: 0.5em;
   --nm-muted: #6b7280;
-
-  --nm-decor-opacity: 0;
   --nm-text: #333c55;
   --nm-title-strong: #1a2350;
   --nm-md-text: #333c55;
   --nm-gap: 2.25rem;
-  --nm-card-bg: transparent;
-  --nm-card-blur: 0px;
   --nm-card-radius: 0;
   --nm-card-shadow: none;
-  --nm-icon-radius: 9999px;
-  --nm-icon-shadow: none;
-
-  --nm-accent-width: 0;
-  --nm-accent-height: 0;
-  --nm-accent-opacity: 0;
 
   --nm-avatar-ring: rgb(201 162 39 / 55%);
   --nm-mask-bg: rgb(251 250 246 / 88%);
   --nm-illus-bg: linear-gradient(150deg, #eef0f6, #f8f7f2, #f0ead8);
   --nm-bubble-shadow: none;
-  --nm-bubble-hover-shadow: 0 18px 40px -28px rgb(30 42 90 / 55%);
   --nm-item-shadow: none;
-  --nm-item-hover-shadow: 0 18px 40px -28px rgb(30 42 90 / 45%);
   --nm-highlight-bg: linear-gradient(150deg, #f6f2e4, #fbfaf6);
   --nm-footer-line: linear-gradient(to right, transparent, rgb(201 162 39 / 55%), transparent);
   --nm-footer-text: #8a7a3f;
@@ -237,24 +206,10 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 /* ========== 纸面与装饰 ========== */
+/* 入场动画统一由共享层 .nm-sheet（--nm-page-anim 默认 nm-page-fade-in）承担，
+   每张 sheet 只做一次淡入；模板内不再叠加入场动画 */
 .nm-scholar {
-  background:
-    radial-gradient(ellipse 90% 55% at 50% -8%, rgb(201 162 39 / 7%), transparent 62%),
-    linear-gradient(165deg, #fdfcf9 0%, var(--nm-paper-from) 40%, var(--nm-paper-to) 100%);
-  /* fill-mode 用 backwards 而非 both：入场动画播完即不再保留 transform，
-     否则会残留 scale(1) 使目录的 position: sticky 失效 */
-  animation: nm-scholar-in 900ms ease-out backwards;
-}
-
-@keyframes nm-scholar-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  background: linear-gradient(165deg, #fdfcf9 0%, var(--nm-paper-from) 40%, var(--nm-paper-to) 100%);
 }
 
 /* 目录列：为 sticky 提供跟随空间，同时不拉伸撑高列盒 */
@@ -312,29 +267,18 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
   display: none;
 }
 
-.nm-glow {
-  filter: blur(64px);
-}
-.nm-glow-top {
-  background: radial-gradient(circle, rgb(201 162 39 / 12%), transparent 70%);
-}
-.nm-glow-left {
-  background: radial-gradient(circle, rgb(30 42 90 / 10%), transparent 70%);
-}
-.nm-glow-right {
-  background: radial-gradient(circle, rgb(201 162 39 / 9%), transparent 70%);
-}
-
-/* 巨型刊号水印：右侧竖排淡墨 */
+/* 巨型刊号水印：右侧竖排淡墨；贴齐版心右缘，负偏移会在窄视口撑出横向滚动条 */
 .nm-watermark {
   position: absolute;
   top: 6rem;
-  right: -1.5rem;
+  right: 0;
   z-index: 0;
   font-family: ui-serif, Georgia, serif;
   font-size: 11rem;
   font-weight: 900;
-  line-height: 0.85;
+  /* 竖排混排下拉丁字形横向跨度约 1em 出头；行盒与 clip 双重兜底，防止墨迹溢出撑出横向滚动条 */
+  line-height: 1;
+  overflow: clip;
   letter-spacing: -0.05em;
   writing-mode: vertical-rl;
   color: #1e2a5a;
@@ -370,11 +314,6 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
 }
 
 /* ========== 刊头 ========== */
-.nm-masthead {
-  animation: nm-scholar-rise 700ms ease-out both;
-  animation-delay: 80ms;
-}
-
 .nm-kicker {
   font-family: ui-monospace, 'SFMono-Regular', monospace;
   font-size: 0.66rem;
@@ -388,14 +327,11 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
   margin-top: 0.35rem;
   font-family: ui-serif, Georgia, 'Times New Roman', serif;
   font-size: clamp(2rem, 5.5vw, 3.4rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.015em;
   text-wrap: balance;
-  background: linear-gradient(100deg, #1e2a5a 0%, #2c3a78 55%, #6d5a1e 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #1a2350;
 }
 
 .nm-folio {
@@ -429,9 +365,12 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
 .nm-rule-line-rev {
   background: linear-gradient(to left, transparent, rgb(201 162 39 / 55%));
 }
+/* 鎏金菱形：纯 CSS 旋转方块，与渐隐金线同一视觉语言 */
 .nm-rule-gem {
-  font-size: 0.85rem;
-  color: #c9a227;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: #c9a227;
 }
 
 .nm-hero-sub {
@@ -449,8 +388,6 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
   position: sticky;
   top: 2.5rem;
   align-self: flex-start;
-  animation: nm-scholar-rise 700ms ease-out both;
-  animation-delay: 160ms;
 }
 
 .nm-toc-title {
@@ -471,7 +408,9 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
   padding: 0.45rem 0.6rem;
   border-radius: 0.5rem;
   border-left: 2px solid transparent;
-  transition: all 300ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
   cursor: pointer;
 }
 .nm-toc-item:hover {
@@ -510,24 +449,17 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
 
 /* ========== 章节卡片 ========== */
 .nm-chapter {
-  padding: 1.75rem 1.5rem 1.9rem;
+  padding: 1.75rem 1.5rem;
   border: 1px solid rgb(30 42 90 / 10%);
   border-radius: 0.9rem;
   background: linear-gradient(160deg, rgb(255 255 255 / 85%), rgb(251 250 246 / 65%));
   box-shadow: 0 22px 50px -38px rgb(23 32 74 / 45%);
   backdrop-filter: blur(4px);
-  transition:
-    transform 400ms ease,
-    box-shadow 400ms ease,
-    border-color 400ms ease;
-  animation: nm-scholar-rise 700ms ease-out both;
-  animation-delay: var(--nm-delay, 0ms);
+  transition: border-color 150ms ease;
   scroll-margin-top: 2rem;
 }
 .nm-chapter:hover {
-  transform: translateY(-3px);
   border-color: rgb(201 162 39 / 35%);
-  box-shadow: 0 30px 60px -34px rgb(23 32 74 / 50%);
 }
 
 /* 章节右上角巨型编号水印 */
@@ -548,17 +480,6 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
   user-select: none;
 }
 
-@keyframes nm-scholar-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .nm-chapter-head {
   position: relative;
   z-index: 1;
@@ -572,10 +493,7 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1;
-  background: linear-gradient(135deg, #1e2a5a, #8a6d1f);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #8a6d1f;
 }
 
 .nm-chapter-title {
@@ -660,10 +578,6 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
     0 0 0 2px rgb(255 255 255 / 90%),
     0 0 0 4px rgb(201 162 39 / 55%),
     0 18px 40px -20px rgb(23 32 74 / 45%) !important;
-}
-
-.nm-scholar .nm-avatar::after {
-  background: radial-gradient(circle, rgb(201 162 39 / 22%) 0%, transparent 70%);
 }
 
 .nm-scholar .nm-avatar-ring {
@@ -776,23 +690,6 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
 
   .nm-chapter::before {
     font-size: 3.5rem;
-  }
-}
-
-/* ========== 降级动画 ========== */
-@media (prefers-reduced-motion: reduce) {
-  .nm-scholar,
-  .nm-masthead,
-  .nm-toc,
-  .nm-chapter {
-    animation: none;
-  }
-
-  .nm-chapter:hover,
-  .nm-scholar .nm-bubble:hover,
-  .nm-scholar .nm-discussion-item:hover {
-    transform: none;
-    transition: none;
   }
 }
 </style>

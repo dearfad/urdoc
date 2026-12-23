@@ -1,5 +1,6 @@
 import { handle as xiaomi } from './providers/xiaomi'
 import { handle as gitee } from './providers/gitee'
+import { incrementUsage } from '../../utils/usage'
 
 const handlers: Record<string, (body: any) => any> = {
   xiaomi,
@@ -15,5 +16,7 @@ export default defineEventHandler(async (event) => {
       statusMessage: `不支持的 provider: ${provider}`,
     })
   }
+  // 使用统计：派发时计数，waitUntil 不阻塞响应
+  event.waitUntil(incrementUsage('feature:audio'))
   return handlers[provider](body)
 })

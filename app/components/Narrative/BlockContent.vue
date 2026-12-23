@@ -22,7 +22,7 @@
               :alt="`${data.patientName}头像`"
               width="1024"
               height="1024"
-              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              class="h-full w-full object-cover"
             />
             <div class="nm-avatar-ring pointer-events-none absolute inset-0 rounded-full" />
             <!-- 头像生成中遮罩 -->
@@ -85,15 +85,13 @@
           :key="index"
           class="nm-illus nm-illus-empty group relative aspect-4/3 overflow-hidden rounded-lg"
         >
-          <div class="absolute inset-px rounded-[7px] bg-white/85 backdrop-blur-[1px]" />
           <div class="relative z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
             <UIcon
               name="i-lucide-image-plus"
-              class="nm-illus-icon text-xl transition-transform duration-500 group-hover:scale-110 sm:text-2xl"
+              class="nm-illus-icon text-xl sm:text-2xl"
             />
             <span class="nm-illus-label px-2 text-[10px] font-medium sm:text-xs">插图 {{ index }} · 占位框</span>
           </div>
-          <div class="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-white/80" />
         </div>
       </div>
 
@@ -112,31 +110,27 @@
             v-if="data.illustrationImages.length < 4"
             class="nm-illus nm-illus-empty group relative aspect-4/3 overflow-hidden rounded-lg"
           >
-            <div class="absolute inset-px rounded-[7px] bg-white/85 backdrop-blur-[1px]" />
-            <div class="relative z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
+              <div class="relative z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
               <UIcon name="i-lucide-loader-circle" class="nm-illus-icon animate-spin text-xl sm:text-2xl" />
               <span class="nm-illus-label px-2 text-[10px] font-medium sm:text-xs">插图生成中…</span>
             </div>
-            <div class="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-white/80" />
-          </div>
+            </div>
           <!-- 尚未开始的插图：普通占位框（不转圈） -->
           <div
             v-for="n in data.pendingIllustrations"
             :key="`pending-${n}`"
             class="nm-illus nm-illus-empty group relative aspect-4/3 overflow-hidden rounded-lg"
           >
-            <div class="absolute inset-px rounded-[7px] bg-white/85 backdrop-blur-[1px]" />
-            <div class="relative z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
+              <div class="relative z-10 flex h-full w-full flex-col items-center justify-center gap-1 text-center">
               <UIcon
                 name="i-lucide-image-plus"
-                class="nm-illus-icon text-xl transition-transform duration-500 group-hover:scale-110 sm:text-2xl"
+                class="nm-illus-icon text-xl sm:text-2xl"
               />
               <span class="nm-illus-label px-2 text-[10px] font-medium sm:text-xs"
                 >插图 {{ data.illustrationImages.length + n }} · 待生成</span
               >
             </div>
-            <div class="pointer-events-none absolute inset-0 rounded-lg ring-1 ring-white/80" />
-          </div>
+            </div>
         </template>
       </div>
     </div>
@@ -242,20 +236,20 @@
       </p>
       <div class="nm-highlight relative overflow-hidden rounded-lg p-4 sm:p-5">
         <div class="nm-discussion-label mb-2 flex items-center gap-2 text-sm font-medium">
-          <UIcon name="i-lucide-sparkles" />
+          <UIcon name="i-lucide-lightbulb" />
           <span>启发与思考</span>
         </div>
         <ul class="flex flex-col gap-2 text-sm leading-relaxed">
           <li class="nm-placeholder-muted flex items-start gap-2">
-            <UIcon name="i-lucide-dot" class="nm-illus-icon mt-1 text-lg" />
+            <span class="bg-current mt-2 size-1 shrink-0 rounded-full opacity-40" aria-hidden="true" />
             <span>【占位文字】叙事不仅是记录，更是理解疾病体验的重要临床工具。</span>
           </li>
           <li class="nm-placeholder-muted flex items-start gap-2">
-            <UIcon name="i-lucide-dot" class="nm-illus-icon mt-1 text-lg" />
+            <span class="bg-current mt-2 size-1 shrink-0 rounded-full opacity-40" aria-hidden="true" />
             <span>【占位文字】倾听本身就是治疗，在共情中寻找平衡，既要科学理性，也要人文温暖。</span>
           </li>
           <li class="nm-placeholder-muted flex items-start gap-2">
-            <UIcon name="i-lucide-dot" class="nm-illus-icon mt-1 text-lg" />
+            <span class="bg-current mt-2 size-1 shrink-0 rounded-full opacity-40" aria-hidden="true" />
             <span>【占位文字】将患者的生活叙事融入临床思考，有助于制定更贴合实际的照护方案。</span>
           </li>
         </ul>

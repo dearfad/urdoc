@@ -87,13 +87,13 @@
                     <p class="nm-complaint-text">{{ caseChiefComplaint }}</p>
                   </div>
                   <aside v-if="data.show.avatar" class="nm-patient">
-                    <div class="nm-avatar group relative aspect-square w-full overflow-hidden">
+                    <div class="nm-avatar relative aspect-square w-full overflow-hidden">
                       <img
                         :src="data.avatarSrc"
                         :alt="`${data.patientName}头像`"
                         width="1024"
                         height="1024"
-                        class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        class="h-full w-full object-cover"
                       />
                       <div class="nm-avatar-ring pointer-events-none absolute inset-0" />
                       <Transition name="nm-fade">
@@ -186,7 +186,9 @@ import NarrativeBlockContent from '../BlockContent.vue'
 const props = defineProps<{ data: NarrativeSheetData }>()
 
 // 病例单独呈现为 01 号跨页；其余区块按显示开关过滤后顺延编号
-const storyBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => block.key !== 'case' && props.data.show[block.key]))
+const storyBlocks = computed(() =>
+  NARRATIVE_BLOCKS.filter((block) => block.key !== 'case' && props.data.show[block.key]),
+)
 
 // 病例头部字段拆分：姓名 / 性别 / 年龄进身份条，主诉进导语，其余进档案行
 const caseIdentity = computed(() => props.data.caseHeaders.filter(([field]) => field !== '主诉'))
@@ -212,52 +214,23 @@ const sectionIndex = computed(() => {
   --nm-sheet-ring: rgb(14 15 18 / 8%);
   --nm-sheet-radius: 0;
 
-  --nm-title-bg: none;
-  --nm-title-color: #0e0f12;
-  --nm-title-font: ui-sans-serif, system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --nm-title-weight: 800;
-  --nm-title-tracking: -0.035em;
-  --nm-title-shadow: none;
   --nm-muted: #6b7280;
-
-  --nm-decor-opacity: 0;
   --nm-text: #2b2e35;
   --nm-title-strong: #0e0f12;
   --nm-md-text: #2b2e35;
   --nm-gap: 0;
-  --nm-card-bg: transparent;
-  --nm-card-blur: 0px;
   --nm-card-radius: 0;
   --nm-card-shadow: none;
-  --nm-card-head-bg: transparent;
-  --nm-card-head-border: transparent;
-  --nm-icon-radius: 0;
-  --nm-icon-shadow: none;
-  --nm-badge-radius: 0;
-
-  --nm-accent-width: 0;
-  --nm-accent-height: 0;
-  --nm-accent-opacity: 0;
 
   --nm-avatar-ring: #0e0f12;
   --nm-avatar-shadow: none;
   --nm-mask-bg: rgb(250 250 249 / 90%);
   --nm-illus-bg: linear-gradient(150deg, #e7e7e4, #fafaf9, #dededa);
   --nm-bubble-shadow: none;
-  --nm-bubble-hover-shadow: none;
   --nm-item-shadow: none;
-  --nm-item-hover-shadow: none;
   --nm-highlight-bg: #eef1f6;
   --nm-footer-line: linear-gradient(to right, transparent, rgb(250 250 249 / 30%), transparent);
   --nm-footer-text: #fafaf9;
-
-  --nm-page-anim: none;
-  --nm-block-anim: none;
-  --nm-avatar-anim: none;
-  --nm-illus-hover-transform: none;
-  --nm-illus-hover-shadow: none;
-  --nm-bubble-hover-transform: none;
-  --nm-item-hover-transform: none;
 
   /* 章节主色：石墨 / 钴蓝 / 青 / 紫 / 品红，冷调单色系点缀 */
   --nm-case-from: #0e0f12;
@@ -313,22 +286,9 @@ const sectionIndex = computed(() => {
 .nm-cover {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 120% 70% at 50% -20%, rgb(37 99 235 / 16%), transparent 55%),
-    linear-gradient(165deg, #16181d 0%, #0e0f12 60%, #0a0b0e 100%);
+  /* 平直墨黑封面，与封底同一深色语言；不加光晕洗色 */
+  background: linear-gradient(165deg, #16181d 0%, #0e0f12 60%, #0a0b0e 100%);
   color: #fafaf9;
-  animation: nm-magazine-cover 900ms ease-out both;
-}
-
-@keyframes nm-magazine-cover {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* 封面颗粒：SVG 噪点内联，无外部资源 */
@@ -341,7 +301,7 @@ const sectionIndex = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 2.4rem;
-  padding: 1.6rem 1.5rem 1.8rem;
+  padding: 1.5rem 1.5rem 2rem;
 }
 
 .nm-cover-top {
@@ -494,9 +454,7 @@ const sectionIndex = computed(() => {
   display: flex;
   align-items: flex-start;
   gap: 0.8rem;
-  padding: 2.4rem 1.5rem 2.2rem;
-  animation: nm-magazine-rise 800ms ease-out both;
-  animation-delay: 120ms;
+  padding: 2.5rem 1.5rem 2rem;
 }
 
 .nm-quote-mark {
@@ -514,7 +472,6 @@ const sectionIndex = computed(() => {
   max-width: 40rem;
   font-family: Georgia, 'Songti SC', 'Noto Serif SC', serif;
   font-size: 1.05rem;
-  font-style: italic;
   line-height: 1.95;
   letter-spacing: 0.02em;
   color: #0e0f12;
@@ -524,7 +481,7 @@ const sectionIndex = computed(() => {
 .nm-features {
   display: flex;
   flex-direction: column;
-  padding: 0 1.5rem 2.6rem;
+  padding: 0 1.5rem 2.5rem;
 }
 
 .nm-feature {
@@ -532,7 +489,6 @@ const sectionIndex = computed(() => {
   padding: 2.2rem 0;
   border-top: 1px solid rgb(14 15 18 / 14%);
   scroll-margin-top: 2rem;
-  animation: nm-magazine-rise 800ms ease-out both;
 }
 
 .nm-feature:first-child {
@@ -958,14 +914,19 @@ const sectionIndex = computed(() => {
 .nm-sheet[data-nm-template='magazine'] .story-md h2,
 .nm-sheet[data-nm-template='magazine'] .story-md h3 {
   color: #0e0f12;
-  font-family: ui-sans-serif, system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
 }
 
 .nm-sheet[data-nm-template='magazine'] .nm-md blockquote {
   border-left-color: rgb(37 99 235 / 45%);
   color: #3a3f47;
   font-family: Georgia, 'Songti SC', 'Noto Serif SC', serif;
-  font-style: italic;
 }
 
 .nm-sheet[data-nm-template='magazine'] .nm-md code {
@@ -976,15 +937,15 @@ const sectionIndex = computed(() => {
 /* ========== 响应式 ========== */
 @media (min-width: 640px) {
   .nm-cover-inner {
-    padding: 2rem 2.2rem 2.2rem;
+    padding: 2rem 2.25rem;
   }
 
   .nm-quote {
-    padding: 2.8rem 2.2rem 2.4rem;
+    padding: 2.75rem 2.25rem 2.5rem;
   }
 
   .nm-features {
-    padding: 0 2.2rem 3rem;
+    padding: 0 2.25rem 3rem;
   }
 }
 
@@ -1030,30 +991,6 @@ const sectionIndex = computed(() => {
     padding-left: 0;
     border-left: none;
     border-top: 1px solid rgb(14 15 18 / 12%);
-  }
-}
-
-/* ========== 降级动画 ========== */
-@media (prefers-reduced-motion: reduce) {
-  .nm-cover,
-  .nm-quote,
-  .nm-feature {
-    animation: none;
-  }
-
-  .nm-avatar img {
-    transition: none;
-  }
-}
-
-@keyframes nm-magazine-rise {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 </style>

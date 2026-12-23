@@ -63,12 +63,7 @@
       <!-- 章节流 -->
       <div class="nm-ds-flow">
         <!-- 病例：印章式身份签条 + 头像 -->
-        <section
-          v-if="data.show.case"
-          id="nm-section-case"
-          class="nm-ds-section"
-          data-nm-section="case"
-        >
+        <section v-if="data.show.case" id="nm-section-case" class="nm-ds-section" data-nm-section="case">
           <header class="nm-ds-head">
             <span class="nm-ds-head-num" aria-hidden="true">{{ sectionIndex.case }}</span>
             <div class="nm-ds-head-text">
@@ -95,13 +90,13 @@
 
             <!-- 头像：印章式方框 -->
             <aside v-if="data.show.avatar" class="nm-ds-patient">
-              <div class="nm-ds-avatar group relative aspect-square w-full overflow-hidden">
+              <div class="nm-ds-avatar relative aspect-square w-full overflow-hidden">
                 <img
                   :src="data.avatarSrc"
                   :alt="`${data.patientName}头像`"
                   width="1024"
                   height="1024"
-                  class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  class="h-full w-full object-cover"
                 />
                 <div class="nm-ds-avatar-ring pointer-events-none absolute inset-0" />
                 <Transition name="nm-fade">
@@ -191,7 +186,9 @@ import NarrativeBlockContent from '../BlockContent.vue'
 const props = defineProps<{ data: NarrativeSheetData }>()
 
 // 病例单独呈现；其余区块按显示开关过滤
-const storyBlocks = computed(() => NARRATIVE_BLOCKS.filter((block) => block.key !== 'case' && props.data.show[block.key]))
+const storyBlocks = computed(() =>
+  NARRATIVE_BLOCKS.filter((block) => block.key !== 'case' && props.data.show[block.key]),
+)
 
 // 目录轨与编号使用：病例（若显示）+ 其余可见区块，与章节流的实际渲染顺序一致
 const visibleBlocks = computed(() => {
@@ -235,7 +232,8 @@ onMounted(() => {
     },
     { rootMargin: '-15% 0px -70% 0px' },
   )
-  const keys = (props.data.show.case ? ['case' as const] : []).concat(storyBlocks.value.map((block) => block.key))
+  const caseKeys: NarrativeSectionKey[] = props.data.show.case ? ['case'] : []
+  const keys = caseKeys.concat(storyBlocks.value.map((block) => block.key))
   keys.forEach((key) => {
     const el = document.getElementById(`nm-section-${key}`)
     if (el) observer!.observe(el)
@@ -255,58 +253,23 @@ onBeforeUnmount(() => observer?.disconnect())
   --nm-sheet-ring: rgb(159 18 57 / 10%);
   --nm-sheet-radius: 0;
 
-  --nm-title-bg: none;
-  --nm-title-color: #1c1917;
-  --nm-title-font: ui-serif, Georgia, 'Songti SC', 'Noto Serif SC', serif;
-  --nm-title-weight: 800;
-  --nm-title-tracking: -0.02em;
-  --nm-title-shadow: none;
-  --nm-nameplate-font: ui-serif, Georgia, 'Songti SC', 'Noto Serif SC', serif;
-  --nm-nameplate-bg: none;
-  --nm-nameplate-color: #1c1917;
-  --nm-nameplate-weight: 700;
-  --nm-nameplate-tracking: 0.18em;
-  --nm-nameplate-sub-tracking: 0.3em;
   --nm-muted: #78716c;
-
-  --nm-decor-opacity: 0;
   --nm-text: #44403c;
   --nm-title-strong: #1c1917;
   --nm-md-text: #44403c;
   --nm-gap: 0;
-  --nm-card-bg: transparent;
-  --nm-card-blur: 0px;
   --nm-card-radius: 0;
   --nm-card-shadow: none;
-  --nm-card-head-bg: transparent;
-  --nm-card-head-border: transparent;
-  --nm-icon-radius: 0;
-  --nm-icon-shadow: none;
-  --nm-badge-radius: 0;
-
-  --nm-accent-width: 0;
-  --nm-accent-height: 0;
-  --nm-accent-opacity: 0;
 
   --nm-avatar-ring: #9f1239;
   --nm-avatar-shadow: none;
   --nm-mask-bg: rgb(247 244 239 / 92%);
   --nm-illus-bg: linear-gradient(150deg, #f3e8e8, #f7f4ef, #ede3dd);
   --nm-bubble-shadow: none;
-  --nm-bubble-hover-shadow: none;
   --nm-item-shadow: none;
-  --nm-item-hover-shadow: none;
   --nm-highlight-bg: #fbf5ef;
   --nm-footer-line: linear-gradient(to right, transparent, rgb(201 162 39 / 50%), transparent);
   --nm-footer-text: #c9a227;
-
-  --nm-page-anim: none;
-  --nm-block-anim: none;
-  --nm-avatar-anim: none;
-  --nm-illus-hover-transform: none;
-  --nm-illus-hover-shadow: none;
-  --nm-bubble-hover-transform: none;
-  --nm-item-hover-transform: none;
 
   /* 区块主色：朱砂红系，鎏金为对话点缀 */
   --nm-case-from: #9f1239;
@@ -344,9 +307,8 @@ onBeforeUnmount(() => observer?.disconnect())
 .nm-ds-hero {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 120% 70% at 50% -20%, rgb(201 162 39 / 14%), transparent 55%),
-    linear-gradient(165deg, #2a1215 0%, #1c0d0f 60%, #140a0b 100%);
+  /* 平直深色纸面，与落款同一深色语言；不加光晕洗色 */
+  background: linear-gradient(165deg, #2a1215 0%, #1c0d0f 60%, #140a0b 100%);
   color: #f7f4ef;
 }
 
@@ -360,7 +322,7 @@ onBeforeUnmount(() => observer?.disconnect())
   display: flex;
   flex-direction: column;
   gap: 2.2rem;
-  padding: 1.7rem 1.5rem 1.9rem;
+  padding: 1.75rem 1.5rem 2rem;
 }
 
 .nm-ds-hero-top {
@@ -490,7 +452,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .nm-ds-body {
   display: flex;
   gap: 1.6rem;
-  padding: 2.2rem 1.5rem 2.6rem;
+  padding: 2.5rem 1.5rem;
 }
 
 /* 桌面端竖排目录轨 */
@@ -570,7 +532,7 @@ onBeforeUnmount(() => observer?.disconnect())
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 2.4rem;
+  gap: 2.5rem;
 }
 
 .nm-ds-section {
@@ -583,8 +545,8 @@ onBeforeUnmount(() => observer?.disconnect())
   display: flex;
   align-items: baseline;
   gap: 0.9rem;
-  margin-bottom: 1.4rem;
-  padding-bottom: 0.9rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid rgb(159 18 57 / 16%);
 }
 
@@ -639,41 +601,65 @@ onBeforeUnmount(() => observer?.disconnect())
   gap: 1.6rem;
 }
 
-/* 身份签条：竖排姓名 / 性别 / 年龄 */
+/* 桌面端：身份带与主诉通栏，头像与档案行构成左图右文跨版；
+   头像关闭时 :has 不命中，退回单栏，避免左栏空荡 */
+@media (min-width: 768px) {
+  .nm-ds-case:has(.nm-ds-patient) {
+    display: grid;
+    grid-template-columns: minmax(12rem, 14rem) minmax(0, 1fr);
+    column-gap: 2.5rem;
+    row-gap: 1.6rem;
+    align-items: start;
+  }
+
+  .nm-ds-slips,
+  .nm-ds-complaint {
+    grid-column: 1 / -1;
+  }
+
+  .nm-ds-patient {
+    grid-column: 1;
+  }
+
+  .nm-ds-dossier {
+    grid-column: 2;
+  }
+}
+
+/* 身份签条：横排台账戳记，等宽格；竖排会让拉丁数字旋转、格高参差 */
 .nm-ds-slips {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 0.8rem;
 }
 
 .nm-ds-slip {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.8rem 0.55rem;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.75rem 0.9rem;
   border: 1px solid rgb(159 18 57 / 22%);
   background: #ffffff;
-  box-shadow: 3px 3px 0 rgb(159 18 57 / 8%);
+  box-shadow: 4px 4px 0 rgb(159 18 57 / 12%);
 }
 
 .nm-ds-slip-label {
+  flex-shrink: 0;
   font-family: ui-monospace, 'SFMono-Regular', monospace;
-  font-size: 0.52rem;
+  font-size: 0.55rem;
   font-weight: 600;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #9f1239;
-  writing-mode: vertical-rl;
 }
 
 .nm-ds-slip-value {
+  min-width: 0;
   font-family: ui-serif, Georgia, 'Songti SC', 'Noto Serif SC', serif;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.4;
   color: #1c1917;
-  writing-mode: vertical-rl;
   overflow-wrap: anywhere;
 }
 
@@ -697,7 +683,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 .nm-ds-complaint-text {
   font-family: ui-serif, Georgia, 'Songti SC', 'Noto Serif SC', serif;
-  font-size: 1.15rem;
+  font-size: 1.3rem;
   font-weight: 600;
   line-height: 1.85;
   color: #1c1917;
@@ -744,7 +730,7 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .nm-ds-dossier-entry {
-  padding: 1.3rem 0 1.4rem;
+  padding: 1.5rem 0;
   border-bottom: 1px solid rgb(159 18 57 / 10%);
 }
 
@@ -812,7 +798,7 @@ onBeforeUnmount(() => observer?.disconnect())
   flex-direction: column;
   align-items: center;
   gap: 0.9rem;
-  padding: 2.4rem 1.5rem 2.6rem;
+  padding: 2.5rem 1.5rem;
   text-align: center;
 }
 
@@ -975,7 +961,6 @@ onBeforeUnmount(() => observer?.disconnect())
   border-left-color: rgb(159 18 57 / 45%);
   color: #57534e;
   font-family: ui-serif, Georgia, 'Songti SC', 'Noto Serif SC', serif;
-  font-style: italic;
 }
 
 .nm-sheet[data-nm-template='vermilion'] .nm-md code {
@@ -986,34 +971,20 @@ onBeforeUnmount(() => observer?.disconnect())
 /* ========== 响应式 ========== */
 @media (min-width: 640px) {
   .nm-ds-hero-inner {
-    padding: 2rem 2.2rem 2.2rem;
+    padding: 2rem 2.25rem;
   }
 
   .nm-ds-body {
-    padding: 2.6rem 2.2rem 3rem;
-  }
-}
-
-@media (max-width: 1023px) {
-  /* 移动端：目录轨隐藏，签条横排 */
-  .nm-ds-slips {
-    flex-direction: row;
-  }
-
-  .nm-ds-slip {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.5rem;
-    padding: 0.5rem 0.8rem;
-  }
-
-  .nm-ds-slip-label,
-  .nm-ds-slip-value {
-    writing-mode: horizontal-tb;
+    padding: 2.5rem 2.25rem 3rem;
   }
 }
 
 @media (max-width: 767px) {
+  /* 与病例跨版同一断点：签条退为整宽台账行 */
+  .nm-ds-slips {
+    grid-template-columns: 1fr;
+  }
+
   .nm-ds-plaque {
     display: none;
   }
@@ -1028,18 +999,6 @@ onBeforeUnmount(() => observer?.disconnect())
 
   .nm-ds-head-num {
     font-size: 1.7rem;
-  }
-}
-
-/* ========== 降级动画 ========== */
-@media (prefers-reduced-motion: reduce) {
-  .nm-sheet[data-nm-template='vermilion'] .nm-ds-hero,
-  .nm-sheet[data-nm-template='vermilion'] .nm-ds-section {
-    animation: none;
-  }
-
-  .nm-sheet[data-nm-template='vermilion'] .nm-avatar img {
-    transition: none;
   }
 }
 </style>
