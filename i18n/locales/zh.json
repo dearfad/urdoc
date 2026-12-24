@@ -3,7 +3,10 @@
     "label": "语言",
     "switch": "切换语言",
     "zh": "简体中文",
-    "en": "English"
+    "en": "English",
+    "switchConfirmTitle": "切换语言并清空当前记录",
+    "switchConfirmDescription": "切换界面语言会清空当前未保存的记录内容、自定义要点与病历教科书设定，并重置流程状态；已保存的历史记录不受影响。此操作不可撤销。",
+    "switchConfirm": "确认切换并清空"
   },
   "header": {
     "theme": "主题",
@@ -157,6 +160,10 @@
     "face": "头像",
     "illustration": "插图",
     "custom": "自定义"
+  },
+  "audioTabs": {
+    "speech": "语音合成",
+    "song": "歌曲创作"
   },
   "image": {
     "patientAvatar": "患者头像",
@@ -386,8 +393,8 @@
         },
         "audio": {
           "name": "音频合成",
-          "done": ["文本转语音合成与播放", "多模型与任务轮询", "文本来源选择与缓存"],
-          "todo": ["接入本地 ComfyUI", "语音稿生成接线", "音色 / 风格 / 格式选择", "音频下载与历史持久化"]
+          "done": ["病历与故事生成患者开场陈述并合成语音", "多模型与任务轮询", "歌曲创作与缓存"],
+          "todo": ["接入本地 ComfyUI", "音色 / 风格 / 格式选择", "音频下载与历史持久化"]
         }
       }
     }
@@ -395,7 +402,51 @@
   "docsPage": {
     "subtitle": "URDOC 平台使用指南与开发参考",
     "notFound": "文档未找到",
-    "notFoundHint": "请检查路径是否正确，或返回文档首页。"
+    "notFoundHint": "请检查路径是否正确，或返回文档首页。",
+    "references": "参考文献"
+  },
+  "docsNav": {
+    "group": {
+      "project": "研究项目",
+      "cstar": "CSTAR 框架",
+      "multimodal": "多模态工具",
+      "development": "开发者指南"
+    },
+    "index": { "label": "文档概览", "description": "URDOC 平台文档总览" },
+    "platform-intro": { "label": "平台介绍", "description": "URDOC 平台的设计理念与愿景" },
+    "getting-started": { "label": "快速开始", "description": "快速上手平台功能" },
+    "project": {
+      "narrative-medicine": { "label": "叙事医学" },
+      "clinical-simulation": { "label": "临床实战" },
+      "pedagogical-research": { "label": "教学研究" },
+      "project-roadmap": { "label": "研究平台改造计划" }
+    },
+    "cstar": {
+      "index": { "label": "框架说明" },
+      "case": { "label": "生成病例" },
+      "story": { "label": "编写故事" },
+      "test": { "label": "考核理论" },
+      "act": { "label": "互动实践" },
+      "rate": { "label": "评估能力" }
+    },
+    "multimodal": {
+      "index": { "label": "工具说明" },
+      "image": { "label": "图像创作" },
+      "video": { "label": "影像渲染" },
+      "audio": { "label": "音频合成" }
+    },
+    "development": {
+      "index": { "label": "开发指南", "description": "架构、技术栈与部署说明" },
+      "custom-textbook": { "label": "自定义教科书", "description": "自定义教科书数据结构" },
+      "data-architecture": { "label": "数据组织结构", "description": "通用树形节点模型与 Record 设计" },
+      "image-generation": { "label": "图片生成系统", "description": "图片生成 API、Composable 与 Store 设计" },
+      "api-guide": { "label": "API 接口指南", "description": "后端 API 统一入口与 Provider 开发规范" },
+      "case-guide": { "label": "病历组件指南", "description": "Case 组件 Props、Slots 与 Store 开发参考" },
+      "label-guide": { "label": "功能标签指南", "description": "逐句功能标注提升论证可信度与逻辑性" },
+      "narrative-template": { "label": "叙事医学显示模板", "description": "新增显示模板与自定义区块布局" },
+      "database-plan": { "label": "数据库开发路线", "description": "Turso 数据库集成开发大纲" },
+      "edgeone-storage": { "label": "EdgeOne 存储", "description": "PostgreSQL 配额与使用限制" }
+    }
   },
   "narrative": {
     "diseaseSetting": "疾病设定",
@@ -537,16 +588,46 @@
     }
   },
   "audio": {
-    "sourcePlaceholder": "选择文本来源...",
-    "textPlaceholder": "输入需要合成语音的文本，或选择上方来源自动填充",
-    "hint": "点击右上角按钮合成并播放语音",
     "settingsTitle": "音频设置",
     "currentModel": "当前模型",
-    "sourceCustom": "自定义文本",
-    "sourceCase": "病例内容",
-    "sourceStory": "故事内容",
-    "sourceTest": "试题内容",
-    "sourceRate": "评价内容"
+    "speechNeedContent": "请先在「生成病例」或「编写故事」中完成内容，再生成患者开场陈述与语音",
+    "speechGenerate": "生成开场陈述并合成语音",
+    "speechRegenerate": "用现有陈述重新合成",
+    "speechStop": "停止",
+    "speechPlanning": "正在生成患者开场陈述…",
+    "speechSynthesizing": "正在合成患者语音…",
+    "speechStatementTitle": "患者开场陈述",
+    "speechStatementReady": "已就绪",
+    "speechStatementEmpty": "点击「生成开场陈述并合成语音」后，将先由对话模型依据病历与故事写出患者初次见医生时的开场陈述，再送入语音模型合成",
+    "speechResult": "患者语音",
+    "speechFailed": "开场陈述生成失败",
+    "speechCopy": "复制开场陈述",
+    "speechCopied": "已复制开场陈述",
+    "speechCopyFailed": "复制失败",
+    "speechChatHint": "语音合成先依据病历中的症状、体征与检查结果及患者故事（不含诊断、治疗与病理），由对话模型生成不超过 3 分钟的患者初次就诊自述，再送入所选语音模型合成。",
+    "songNeedContent": "请先在「生成病例」或「编写故事」中完成内容，再创作歌曲",
+    "songGenerate": "生成歌曲",
+    "songRegenerate": "用现有提示词重生成",
+    "songStop": "停止",
+    "songPlanning": "正在生成风格 Caption 与歌词 Lyrics…",
+    "songGenerating": "正在创作歌曲…",
+    "songPromptTitle": "提示词",
+    "songPromptReady": "已就绪",
+    "songPromptEmpty": "点击「生成歌曲」后，将先由对话模型一次产出风格 Caption 与歌词 Lyrics",
+    "songCaptionLabel": "风格 Caption / Style",
+    "songLyricsLabel": "歌词 Lyrics",
+    "songChatHint": "歌曲创作先通过对话模型一次生成风格 Caption 与歌词 Lyrics，再送入所选本地 ComfyUI 歌曲模板创作。",
+    "songNeedComfy": "歌曲创作需要本地 ComfyUI",
+    "songNeedComfyHint": "请先在「设置 → 自定义模型 → 音频」选择本地 ComfyUI 并配置文本转歌曲模板，或点击下方按钮切换。",
+    "songSwitchComfy": "切换到本地 ComfyUI",
+    "songResult": "创作结果",
+    "songSavedResult": "已保存歌曲",
+    "songElapsed": "乐曲创作耗时 {duration}",
+    "songElapsedRunning": "已用时 {duration}",
+    "songFailed": "歌曲创作失败",
+    "songCopy": "复制提示词",
+    "songCopied": "已复制歌曲提示词",
+    "songCopyFailed": "复制失败"
   },
   "video": {
     "generate": "生成视频",
@@ -606,7 +687,7 @@
     "comfyHintChat": "本地 ComfyUI 需与本服务同机启动，云端部署无法访问本机地址；当前已启用下方本地文本生成模板，使用本机 Qwen3 4B 完成对话与病例、故事、试题、评价等文本生成；系统指令与对话历史会合并为一段提示词送入工作流，流式响应在生成完成后一次性返回；若把模型名称改为其他值，则按自定义远端 OpenAI 兼容对话 API 调用。",
     "comfyHintImage": "本地 ComfyUI 需与本服务同机启动，云端部署无法访问本机地址；当前已启用下方本地模板设置；若把模型名称改为其他值，则按自定义远端 OpenAI 兼容图像 API 调用。故事插图使用已生成的患者头像作为输入图。",
     "comfyHintVideo": "本地 ComfyUI 需与本服务同机启动，云端部署无法访问本机地址；当前已启用下方本地图生视频模板，以已生成的患者头像作为首帧，需本机安装 MiniMax H3 / FastVideo FastH3 相关模型；视频尺寸由首帧图决定、帧率固定 24 FPS；若把模型名称改为其他值，则按自定义远端视频 API 调用。",
-    "comfyHintAudio": "本地 ComfyUI 需与本服务同机启动，云端部署无法访问本机地址；当前仅对话、图像与视频场景已接入，音频暂未接入。",
+    "comfyHintAudio": "本地 ComfyUI 需与本服务同机启动，云端部署无法访问本机地址；当前已启用下方本地文本转歌曲模板，输入文本默认作为曲风/主题描述生成歌曲（若含 [Verse] 等歌词标记则作为歌词），需本机安装对应模型；若把模型名称改为其他值，音频合成将不可用。",
     "apiKey": "API Key",
     "apiKeyHint": "自定义提供商的密钥（如不需要可留空）",
     "baseUrl": "Base URL",
@@ -624,6 +705,9 @@
     "t2iTemplateHint": "用于「自定义生成」与「生成患者头像」，使用本机已安装的模型出图",
     "editTemplateTitle": "本地图像编辑模板",
     "editTemplateHint": "用于「故事插图」，以已生成的患者头像作为输入图进行编辑",
+    "t2mTemplateTitle": "本地文本转歌曲模板",
+    "t2mTemplateHint": "用于「音频合成」，输入文本作为曲风描述或歌词，使用本机已安装的模型",
+    "comfyTemplateNoteAudio": "以上模板仅对本地 ComfyUI 生效；模型名称为其他值时，音频合成将不可用。",
     "comfyTemplateNote": "以上模板仅对本地 ComfyUI 生效；模型名称为其他值时，将走自定义远端{type}API。",
     "confirmClearTitle": "确认清除",
     "clearLocalMessage": "确定要清除所有本地存储数据吗？此操作不可撤销，将重置所有本地设置和缓存。",
@@ -782,7 +866,7 @@
     },
     "records": {
       "title": "保存记录",
-      "description": "查看已保存的病例、故事与测试记录",
+      "description": "查看已保存的病例、故事、测试、头像与歌曲记录",
       "count": "共 {count} 条记录",
       "open": "查看记录",
       "empty": "暂无保存的记录",
@@ -791,10 +875,11 @@
       "story": "故事",
       "test": "试题",
       "avatar": "头像",
+      "song": "歌曲",
       "yes": "有",
       "no": "无",
       "data": "记录数据",
-      "dataHint": "填写合法 JSON 对象，可编辑病例、故事、试题内容与头像标记",
+      "dataHint": "填写合法 JSON 对象，可编辑病例、故事、试题内容与头像、歌曲标记",
       "actions": "操作",
       "add": "新增记录",
       "export": "导出",
@@ -811,10 +896,10 @@
       "createTitle": "新增记录",
       "createDescription": "编辑 JSON 数据后创建记录。",
       "editTitle": "编辑记录",
-      "editDescription": "修改记录的 JSON 数据；头像标记仅表示头像图片是否存在。",
+      "editDescription": "修改记录的 JSON 数据；头像与歌曲标记仅表示媒体文件是否存在。",
       "save": "保存",
       "deleteTitle": "确认删除记录",
-      "deleteDescription": "确定要删除记录「#{id}」吗？关联头像将一并删除，此操作不可撤销。",
+      "deleteDescription": "确定要删除记录「#{id}」吗？关联头像与歌曲将一并删除，此操作不可撤销。",
       "deleteConfirm": "确认删除",
       "createSuccess": "已新增记录 #{id}",
       "updateSuccess": "已更新记录 #{id}",
@@ -836,6 +921,10 @@
       "imageSectionHint": "仅标记头像图片是否存在，图片本体由存储服务管理",
       "avatarFlag": "存在头像图片",
       "avatarFlagHint": "开启表示记录对应头像图片存在",
+      "audioSection": "歌曲标记",
+      "audioSectionHint": "仅标记歌曲音频是否存在，音频本体由存储服务管理",
+      "songFlag": "存在歌曲音频",
+      "songFlagHint": "开启表示记录对应歌曲音频存在",
       "public": "公开",
       "publicSection": "公开状态",
       "publicSectionHint": "public 为记录表独立字段，不属于下方 JSON 源码",

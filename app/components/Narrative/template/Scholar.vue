@@ -335,6 +335,7 @@ html.urdoc-fs-active .nm-sheet.urdoc-fullscreen-target .nm-spine {
   line-height: 1.12;
   letter-spacing: -0.015em;
   text-wrap: balance;
+  overflow-wrap: anywhere;
   color: #1a2350;
 }
 

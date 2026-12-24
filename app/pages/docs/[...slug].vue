@@ -42,19 +42,19 @@ import DocsSentenceTag from '~/components/Docs/SentenceTag.vue'
 import { docReferences } from '~/utils/doc-references'
 import { getDocTitle, getDocContent } from '~/utils/docs'
 
-// 文档正文使用脚注式参考文献：[^n] 生成上标引用，文末汇总为可展开摘要、带原文外链的列表
-const markdownPlugins = [footnotes({ label: '参考文献', hr: false }), docReferences()]
-const markdownComponents = { 'doc-reference': DocsReferenceItem, st: DocsSentenceTag }
-
-const { t } = useI18n()
+const { t, te, locale } = useI18n()
 const localePath = useLocalePath()
+
+// 文档正文使用脚注式参考文献：[^n] 生成上标引用，文末汇总为可展开摘要、带原文外链的列表
+const markdownPlugins = [footnotes({ label: t('docsPage.references'), hr: false }), docReferences()]
+const markdownComponents = { 'doc-reference': DocsReferenceItem, st: DocsSentenceTag }
 
 const route = useRoute()
 const slug = computed(() =>
   (Array.isArray(route.params.slug) ? route.params.slug.join('/') : route.params.slug) || 'index',
 )
 
-const title = computed(() => getDocTitle(slug.value))
+const title = computed(() => getDocTitle(slug.value, t, te))
 
 const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: t('sidebar.overview'), icon: 'i-lucide-house', to: localePath('/dashboard') },
@@ -62,10 +62,11 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
   { label: title.value, to: route.path },
 ])
 
+// 缓存键包含 locale：切换语言时路由变化但 slug 不变，不区分的话会复用旧语言的正文
 const { data: content, error, pending: loading } = useAsyncData(
-  `doc-${slug.value}`,
-  () => getDocContent(slug.value),
-  { watch: [slug] },
+  `doc-${locale.value}-${slug.value}`,
+  () => getDocContent(slug.value, locale.value),
+  { watch: [slug, locale] },
 )
 </script>
 

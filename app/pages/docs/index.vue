@@ -64,27 +64,47 @@
 
 <script setup lang="ts">
 import type { DocNavItem, DocGroup } from '~/utils/docs'
-import { docNav, toDocHref } from '~/utils/docs'
+import { docNav, docLabelKey, docDescriptionKey, toDocHref } from '~/utils/docs'
+
+type ResolvedDocNavItem = DocNavItem & { label: string }
 
 interface LinkSection extends DocNavItem {
   type: 'link'
   key: string
   to: string
+  label: string
+  description?: string
 }
 interface GroupSection extends DocGroup {
   type: 'group'
   key: string
+  label: string
+  children: ResolvedDocNavItem[]
 }
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 const localePath = useLocalePath()
 
 const sections = computed<(LinkSection | GroupSection)[]>(() =>
   docNav.map((item) => {
     if ('children' in item) {
-      return { ...item, type: 'group' as const, key: item.label }
+      return {
+        ...item,
+        type: 'group' as const,
+        key: item.labelKey,
+        label: t(item.labelKey),
+        children: item.children.map((child) => ({ ...child, label: t(docLabelKey(child.slug)) })),
+      }
     }
-    return { ...item, type: 'link' as const, key: item.slug, to: localePath(toDocHref(item.slug)) }
+    const descKey = docDescriptionKey(item.slug)
+    return {
+      ...item,
+      type: 'link' as const,
+      key: item.slug,
+      to: localePath(toDocHref(item.slug)),
+      label: t(docLabelKey(item.slug)),
+      description: te(descKey) ? t(descKey) : undefined,
+    }
   }),
 )
 </script>

@@ -33,6 +33,8 @@ export interface CustomModelConfig {
   i2vTemplate?: string
   // 本地 ComfyUI 文本生成模板 ID（对话及各类文本生成），可选字段兼容旧持久化数据
   chatTemplate?: string
+  // 本地 ComfyUI 文本转歌曲模板 ID（音频合成），可选字段兼容旧持久化数据
+  t2mTemplate?: string
 }
 
 export interface CustomModels {

@@ -1,7 +1,7 @@
-import { getAvatarStore, recordAvatarKey } from '../../utils/avatar-blob'
+import { getAvatarStore, recordAvatarKey, recordSongKey } from '../../utils/avatar-blob'
 import { createPgClient, parseJsonb } from '../../utils/pg'
 
-// 回收不再被记录引用的头像对象。data.image.avatar 只存 1/0，
+// 回收不再被记录引用的头像与歌曲对象。data.image.avatar / data.audio.song 只存 1/0，
 // 因此按记录 id 拼固定 key，而不是从 data 里扫描 URL。
 export default defineEventHandler(async (event) => {
   const { user } = await requireUserSession(event, { status: 401, message: '请先登录' })
@@ -16,8 +16,9 @@ export default defineEventHandler(async (event) => {
 
   const referenced = new Set<string>()
   for (const row of (rows ?? []) as { id: number | string; data?: unknown }[]) {
-    const data = parseJsonb<{ image?: { avatar?: unknown } }>(row.data)
+    const data = parseJsonb<{ image?: { avatar?: unknown }; audio?: { song?: unknown } }>(row.data)
     if (Number(data?.image?.avatar) === 1) referenced.add(recordAvatarKey(row.id))
+    if (Number(data?.audio?.song) === 1) referenced.add(recordSongKey(row.id))
   }
 
   const store = getAvatarStore()

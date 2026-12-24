@@ -3,7 +3,10 @@
     "label": "Language",
     "switch": "Switch language",
     "zh": "简体中文",
-    "en": "English"
+    "en": "English",
+    "switchConfirmTitle": "Switch language and clear current record",
+    "switchConfirmDescription": "Switching the interface language clears the current unsaved record content, custom notes and case textbook settings, and resets the flow status. Saved records are not affected. This cannot be undone.",
+    "switchConfirm": "Switch and clear"
   },
   "header": {
     "theme": "Theme",
@@ -157,6 +160,10 @@
     "face": "Avatar",
     "illustration": "Illustration",
     "custom": "Custom"
+  },
+  "audioTabs": {
+    "speech": "Speech synthesis",
+    "song": "Song creation"
   },
   "image": {
     "patientAvatar": "Patient avatar",
@@ -424,13 +431,12 @@
         "audio": {
           "name": "Audio Synthesis",
           "done": [
-            "Text-to-speech synthesis and playback",
+            "Patient opening statement from case and story, synthesized into speech",
             "Multi-provider and task polling",
-            "Text source selection and cache"
+            "Song creation and cache"
           ],
           "todo": [
             "Integrate local ComfyUI",
-            "Wire up script generation",
             "Voice / style / format selection",
             "Audio download and history persistence"
           ]
@@ -441,7 +447,51 @@
   "docsPage": {
     "subtitle": "URDOC user guide and developer reference",
     "notFound": "Document not found",
-    "notFoundHint": "Check the URL or return to the docs home."
+    "notFoundHint": "Check the URL or return to the docs home.",
+    "references": "References"
+  },
+  "docsNav": {
+    "group": {
+      "project": "Research Projects",
+      "cstar": "CSTAR Framework",
+      "multimodal": "Multimodal Tools",
+      "development": "Developer Guide"
+    },
+    "index": { "label": "Docs Overview", "description": "Overview of URDOC platform documentation" },
+    "platform-intro": { "label": "Platform Introduction", "description": "Design philosophy and vision of the URDOC platform" },
+    "getting-started": { "label": "Getting Started", "description": "Get started with the platform quickly" },
+    "project": {
+      "narrative-medicine": { "label": "Narrative Medicine" },
+      "clinical-simulation": { "label": "Clinical Simulation" },
+      "pedagogical-research": { "label": "Pedagogical Research" },
+      "project-roadmap": { "label": "Platform Improvement Plan" }
+    },
+    "cstar": {
+      "index": { "label": "Framework Overview" },
+      "case": { "label": "Generate Case" },
+      "story": { "label": "Write Story" },
+      "test": { "label": "Test Theory" },
+      "act": { "label": "Interactive Practice" },
+      "rate": { "label": "Evaluate Ability" }
+    },
+    "multimodal": {
+      "index": { "label": "Tools Overview" },
+      "image": { "label": "Image Creation" },
+      "video": { "label": "Video Rendering" },
+      "audio": { "label": "Audio Synthesis" }
+    },
+    "development": {
+      "index": { "label": "Development Guide", "description": "Architecture, tech stack and deployment notes" },
+      "custom-textbook": { "label": "Custom Textbook", "description": "Custom textbook data structure" },
+      "data-architecture": { "label": "Data Architecture", "description": "Generic tree node model and Record design" },
+      "image-generation": { "label": "Image Generation System", "description": "Image generation API, composable and store design" },
+      "api-guide": { "label": "API Guide", "description": "Unified backend API entry and provider conventions" },
+      "case-guide": { "label": "Case Component Guide", "description": "Case component props, slots and store reference" },
+      "label-guide": { "label": "Feature Label Guide", "description": "Per-sentence feature annotation for credible, well-reasoned arguments" },
+      "narrative-template": { "label": "Narrative Display Templates", "description": "Adding display templates and custom block layouts" },
+      "database-plan": { "label": "Database Development Roadmap", "description": "Turso database integration outline" },
+      "edgeone-storage": { "label": "EdgeOne Storage", "description": "PostgreSQL quota and usage limits" }
+    }
   },
   "narrative": {
     "diseaseSetting": "Disease",
@@ -583,16 +633,46 @@
     }
   },
   "audio": {
-    "sourcePlaceholder": "Select a text source...",
-    "textPlaceholder": "Enter text to synthesize, or pick a source above to fill it in",
-    "hint": "Use the button in the top right to synthesize and play audio",
     "settingsTitle": "Audio settings",
     "currentModel": "Current model",
-    "sourceCustom": "Custom text",
-    "sourceCase": "Case content",
-    "sourceStory": "Story content",
-    "sourceTest": "Test content",
-    "sourceRate": "Evaluation content"
+    "speechNeedContent": "Generate a case or write a patient story first, then generate the patient's opening statement and voice",
+    "speechGenerate": "Generate statement and voice",
+    "speechRegenerate": "Synthesize existing statement",
+    "speechStop": "Stop",
+    "speechPlanning": "Drafting the patient's opening statement…",
+    "speechSynthesizing": "Synthesizing the patient's voice…",
+    "speechStatementTitle": "Patient opening statement",
+    "speechStatementReady": "Ready",
+    "speechStatementEmpty": "Click \"Generate statement and voice\" to draft the patient's first words to the doctor from the case and story, then synthesize them into speech",
+    "speechResult": "Patient voice",
+    "speechFailed": "Failed to generate the opening statement",
+    "speechCopy": "Copy opening statement",
+    "speechCopied": "Opening statement copied",
+    "speechCopyFailed": "Copy failed",
+    "speechChatHint": "Speech synthesis first drafts a patient's opening statement of no more than 3 minutes from symptoms, exam findings and the patient story (excluding diagnosis, treatment and pathology), then sends it to the selected speech model.",
+    "songNeedContent": "Generate a case or write a patient story first, then create a song",
+    "songGenerate": "Generate song",
+    "songRegenerate": "Regenerate with existing prompt",
+    "songStop": "Stop",
+    "songPlanning": "Generating style caption and lyrics…",
+    "songGenerating": "Composing song…",
+    "songPromptTitle": "Prompt",
+    "songPromptReady": "Ready",
+    "songPromptEmpty": "Click \"Generate song\" to produce the style caption and lyrics in one chat call",
+    "songCaptionLabel": "Style caption / Style",
+    "songLyricsLabel": "Lyrics",
+    "songChatHint": "Song creation first generates the style caption and lyrics in one chat call, then sends them to the selected local ComfyUI song template.",
+    "songNeedComfy": "Local ComfyUI required for song creation",
+    "songNeedComfyHint": "Choose Local ComfyUI under Settings → Custom models → Audio and configure a text-to-song template, or use the button below to switch.",
+    "songSwitchComfy": "Switch to Local ComfyUI",
+    "songResult": "Result",
+    "songSavedResult": "Saved song",
+    "songElapsed": "Composition took {duration}",
+    "songElapsedRunning": "Elapsed {duration}",
+    "songFailed": "Song creation failed",
+    "songCopy": "Copy prompt",
+    "songCopied": "Song prompt copied",
+    "songCopyFailed": "Copy failed"
   },
   "video": {
     "generate": "Generate video",
@@ -652,7 +732,7 @@
     "comfyHintChat": "Local ComfyUI must run on the same machine as this service; cloud deployments cannot reach a local address. The local text-generation template below is active, using the on-device Qwen3 4B model for chat, cases, stories, tests and evaluations. System instructions and chat history are merged into one prompt for the workflow, and streaming responses are returned once generation finishes. Change the model name to any other value to use a custom remote OpenAI-compatible chat API.",
     "comfyHintImage": "Local ComfyUI must run on the same machine as this service; cloud deployments cannot reach a local address. The local templates below are active. Change the model name to any other value to use a custom remote OpenAI-compatible image API. Story illustrations use the generated patient avatar as the input image.",
     "comfyHintVideo": "Local ComfyUI must run on the same machine as this service; cloud deployments cannot reach a local address. The local image-to-video template below is active, using the generated patient avatar as the first frame; MiniMax H3 / FastVideo FastH3 models must be installed locally. Video size follows the first frame and the frame rate is fixed at 24 FPS. Change the model name to any other value to use a custom remote video API.",
-    "comfyHintAudio": "Local ComfyUI must run on the same machine as this service; cloud deployments cannot reach a local address. Only chat, image and video scenes are integrated; audio is not yet supported.",
+    "comfyHintAudio": "Local ComfyUI must run on the same machine as this service; cloud deployments cannot reach a local address. The local text-to-song template below is active: input text is used as the style/theme description by default (or as lyrics when it contains [Verse]-style tags), and the matching models must be installed locally. Change the model name to any other value to disable audio synthesis.",
     "apiKey": "API Key",
     "apiKeyHint": "Key for the custom provider (leave empty if not required)",
     "baseUrl": "Base URL",
@@ -670,6 +750,9 @@
     "t2iTemplateHint": "Used by custom generation and patient avatars, with models installed on this machine",
     "editTemplateTitle": "Local image editing template",
     "editTemplateHint": "Used by story illustrations, with the generated patient avatar as the input image",
+    "t2mTemplateTitle": "Local text-to-song template",
+    "t2mTemplateHint": "Used by audio synthesis; input text is used as a style description or lyrics, with models installed on this machine",
+    "comfyTemplateNoteAudio": "These templates only apply to local ComfyUI; changing the model name to any other value disables audio synthesis.",
     "comfyTemplateNote": "These templates only apply to local ComfyUI; other model names use a custom remote {type} API.",
     "confirmClearTitle": "Confirm clear",
     "clearLocalMessage": "Clear all local storage data? This cannot be undone and will reset every local setting and cache.",
@@ -828,7 +911,7 @@
     },
     "records": {
       "title": "Saved records",
-      "description": "Browse saved cases, stories and tests",
+      "description": "Browse saved cases, stories, tests, avatars and songs",
       "count": "{count} records",
       "open": "View records",
       "empty": "No saved records yet",
@@ -837,10 +920,11 @@
       "story": "Story",
       "test": "Test",
       "avatar": "Avatar",
+      "song": "Song",
       "yes": "Yes",
       "no": "No",
       "data": "Record data",
-      "dataHint": "Enter a valid JSON object; edit case, story, test content and the avatar flag",
+      "dataHint": "Enter a valid JSON object; edit case, story, test content and the avatar / song flags",
       "actions": "Actions",
       "add": "Add record",
       "export": "Export",
@@ -857,10 +941,10 @@
       "createTitle": "Add record",
       "createDescription": "Edit the JSON data to create a record.",
       "editTitle": "Edit record",
-      "editDescription": "Update the JSON data. The avatar flag only indicates whether an avatar image exists.",
+      "editDescription": "Update the JSON data. The avatar and song flags only indicate whether media files exist.",
       "save": "Save",
       "deleteTitle": "Delete record",
-      "deleteDescription": "Delete record #{id}? Its avatar will be removed as well. This action cannot be undone.",
+      "deleteDescription": "Delete record #{id}? Its avatar and song will be removed as well. This action cannot be undone.",
       "deleteConfirm": "Delete",
       "createSuccess": "Added record #{id}",
       "updateSuccess": "Updated record #{id}",
@@ -882,6 +966,10 @@
       "imageSectionHint": "Only marks whether an avatar image exists; the image itself is managed in storage",
       "avatarFlag": "Avatar image exists",
       "avatarFlagHint": "Enabled means the record has an associated avatar image",
+      "audioSection": "Song flag",
+      "audioSectionHint": "Only marks whether a song audio file exists; the audio itself is managed in storage",
+      "songFlag": "Song audio exists",
+      "songFlagHint": "Enabled means the record has an associated song audio",
       "public": "Public",
       "publicSection": "Public status",
       "publicSectionHint": "public is a separate record column and is not part of the JSON source below",

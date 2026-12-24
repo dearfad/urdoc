@@ -103,7 +103,7 @@ export function generateProjectSidebarItems(
           label: t(group.labelKey),
           icon: group.icon,
           to: localePath(group.path),
-          class: 'font-bold text-base',
+          class: 'font-medium text-base',
           ...(direct
             ? {}
             : {

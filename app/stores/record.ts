@@ -8,7 +8,8 @@ import { DEFAULT_ORDER, RECORD_STEP_META, getStepSignatures } from '~/utils/reco
 import { revokeObjectUrl } from '~/utils/image'
 
 // 顺序结构与快照结构变更后提升版本号，使旧的本地设定失效并重新应用默认值
-const VERSION = '2026-12-23a'
+// 2026-12-24a：音频步骤签名改为轻量标记 + 音频指纹，旧快照需重建避免误报「需重新生成」
+const VERSION = '2026-12-24a'
 
 // 每个主项在叙事医学中对应的子任务，顺序为原有的子步骤执行顺序
 const NARRATIVE_TASKS: Partial<Record<RecordStepKey, NarrativeTaskKey[]>> = {
@@ -102,7 +103,8 @@ export const useRecordStore = defineStore('record', () => {
       rate: isGenerating(rateStore.status),
       image: isGenerating(imageStore.status),
       video: isGenerating(videoStore.status),
-      audio: isGenerating(audioStore.status),
+      // 歌曲策划（对话）与语音/歌曲合成分别由 songBusy、synthesizeStatus 驱动
+      audio: audioStore.songBusy || audioStore.status === 'loading',
     }
   })
 
@@ -208,9 +210,21 @@ export const useRecordStore = defineStore('record', () => {
     const hasTest =
       !!testContent &&
       (typeof testContent === 'string' ? testContent.trim().length > 0 : Object.keys(testContent).length > 0)
-    // 头像只存 1/0 标记；Data API 可能把 jsonb 里的数字转成字符串，统一按数字比较
+    // 头像与歌曲只存 1/0 标记；Data API 可能把 jsonb 里的数字转成字符串，统一按数字比较
     const hasSavedAvatar = Number(row.data?.image?.avatar) === 1
-    if (!hasCase && !hasStory && !hasTest && !hasSavedAvatar && !conversation && !discussion && !comment) return false
+    const hasSavedSong = Number(row.data?.audio?.song) === 1
+    if (
+      !hasCase &&
+      !hasStory &&
+      !hasTest &&
+      !hasSavedAvatar &&
+      !hasSavedSong &&
+      !conversation &&
+      !discussion &&
+      !comment
+    ) {
+      return false
+    }
 
     caseStore.case.content = hasCase ? orderCaseContent(caseContent, recordLanguage) : null
     storyStore.story.content = hasStory ? (storyContent as string) : null
@@ -222,6 +236,10 @@ export const useRecordStore = defineStore('record', () => {
     // 先释放当前内存里的 blob: URL，再写入历史头像链接
     imageStore.faceOriginalUrls.forEach(revokeObjectUrl)
     imageStore.faceOriginalUrls = hasSavedAvatar ? [`/api/blob/records/${row.id}/avatar.jpg`] : []
+    // 清空内存中的歌曲/语音，避免读取历史记录后把上一首歌误存到当前记录
+    audioStore.reset()
+    // 恢复历史歌曲的 Blob 地址，供歌曲创作页直接播放
+    audioStore.setSavedSongUrl(hasSavedSong ? `/api/blob/records/${row.id}/song.mp3` : null)
     setId(row.id)
     return true
   }

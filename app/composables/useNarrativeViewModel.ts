@@ -79,10 +79,16 @@ export function useNarrativeViewModel() {
   )
 
   // 清理疾病名称：
-  // 1) 去除所有空格；2) 去除开头的序号/编号（可连续，如 1、 2. 3) ①② （一）（1）三、）；
-  // 3) 去掉首部其余非文字符号；4) 遇到第一个非文字符号即截断（含该符号及其以后文字）
+  // 1) 含中文时去除所有空白；英文等拉丁文本将空白折叠为单个空格，保留单词边界（避免连写）；
+  // 2) 去除开头的序号/编号（可连续，如 1、 2. 3) ①② （一）（1）三、）；
+  // 3) 去掉首部其余非文字符号；4) 遇到首个截断符号即截断（中文含标点；英文额外允许空格、连字符与撇号）
   function cleanDiseaseName(raw: unknown): string {
-    let s = String(raw ?? '').replace(/\s+/g, '') // 去除所有空格（含中文/英文空格、换行等）
+    const original = String(raw ?? '').trim()
+    if (!original) return ''
+
+    // 含中文按中文规则去除全部空白；纯拉丁文本保留单词间空格
+    const isCjk = /[一-龥]/.test(original)
+    let s = isCjk ? original.replace(/\s+/g, '') : original.replace(/\s+/g, ' ').trim()
     if (!s) return ''
 
     // 去除开头的序号/编号（循环以处理连续出现的多个前缀）
@@ -92,14 +98,17 @@ export function useNarrativeViewModel() {
       prev = s
       s = s.replace(reNum, '')
     } while (s !== prev && s.length > 0)
+    s = s.trim() // 英文序号剥离后可能残留前导空格
 
     // 定位首个文字字符（中文、字母、数字），去掉其前的所有符号
     const start = s.search(/[一-龥A-Za-z0-9]/)
     if (start === -1) return ''
     const body = s.slice(start)
-    // 首个非文字符号处截断，去掉该符号及其之后所有内容
-    const end = body.search(/[^一-龥A-Za-z0-9]/)
-    return end === -1 ? body : body.slice(0, end)
+    // 首个截断符号处截断：中文为任意非文字符号；英文允许单词内的连字符与撇号（如 Non-Hodgkin、Alzheimer's）
+    const reStop = isCjk ? /[^一-龥A-Za-z0-9]/ : /[^A-Za-z0-9 \-'’]/
+    const end = body.search(reStop)
+    // 去掉结尾残留的空格/连字符/撇号（如截断在 "Non-" 处）
+    return (end === -1 ? body : body.slice(0, end)).replace(/[\s\-’]+$/, '')
   }
 
   // 病例内容字段列表（过滤空值），字段标签随记录语言切换

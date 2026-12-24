@@ -139,6 +139,25 @@
                   <section class="space-y-3">
                     <div class="flex items-center gap-2">
                       <span class="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                        <Icon name="i-lucide-music" class="size-4" />
+                      </span>
+                      <h2 class="text-highlighted font-semibold">{{ t('admin.records.audioSection') }}</h2>
+                    </div>
+                    <p class="text-muted text-xs">{{ t('admin.records.audioSectionHint') }}</p>
+                    <div class="border-default rounded-lg border p-4">
+                      <USwitch
+                        v-model="songOn"
+                        :label="t('admin.records.songFlag')"
+                        :description="t('admin.records.songFlagHint')"
+                        size="lg"
+                        :disabled="saving"
+                      />
+                    </div>
+                  </section>
+
+                  <section class="space-y-3">
+                    <div class="flex items-center gap-2">
+                      <span class="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
                         <Icon name="i-lucide-globe" class="size-4" />
                       </span>
                       <h2 class="text-highlighted font-semibold">{{ t('admin.records.publicSection') }}</h2>
@@ -286,6 +305,7 @@ interface RecordData {
   story?: RecordSection
   test?: RecordSection
   image?: { avatar?: unknown; [key: string]: unknown }
+  audio?: { song?: unknown; [key: string]: unknown }
   [key: string]: unknown
 }
 
@@ -296,6 +316,7 @@ function emptyRecordData(): RecordData {
     story: { content: null },
     test: { content: null },
     image: { avatar: 0 },
+    audio: { song: 0 },
   }
 }
 
@@ -309,6 +330,7 @@ const caseText = ref('')
 const storyText = ref('')
 const testText = ref('')
 const avatarOn = ref(false)
+const songOn = ref(false)
 const publicOn = ref(false)
 const languageOn = ref<RecordLanguage>('zh-CN')
 const sourceText = ref('')
@@ -329,6 +351,7 @@ const { markSaved } = useUnsavedChangesGuard(
       storyText: storyText.value,
       testText: testText.value,
       avatarOn: avatarOn.value,
+      songOn: songOn.value,
       publicOn: publicOn.value,
     }),
   () => t('admin.records.unsavedConfirm'),
@@ -340,6 +363,7 @@ function applyDataToSections(raw: RecordData) {
   storyText.value = sectionToText(raw.story?.content).trimEnd()
   testText.value = sectionToText(raw.test?.content)
   avatarOn.value = Number(raw.image?.avatar) === 1
+  songOn.value = Number(raw.audio?.song) === 1
   sourceText.value = JSON.stringify(raw, null, 2)
 }
 
@@ -401,6 +425,7 @@ function buildData(): RecordData {
     story: { ...(base.story ?? {}), content: storyText.value },
     test: { ...(base.test ?? {}), content: testContent },
     image: { ...(base.image ?? {}), avatar: avatarOn.value ? 1 : 0 },
+    audio: { ...(base.audio ?? {}), song: songOn.value ? 1 : 0 },
   }
 }
 

@@ -191,6 +191,7 @@ const visibleBlocks = computed(() => toLocalizedNarrativeBlocks(t).filter((block
   line-height: 1.25;
   color: var(--ns-ink);
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .ns-title-fallback {

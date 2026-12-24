@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: '非法资源地址' })
   }
 
-  // 数字一级目录为 records 表记录头像：未登录只允许读取 public = true 的记录，
+  // 数字一级目录为 records 表记录媒体（头像 / 歌曲）：未登录只允许读取 public = true 的记录，
   // 避免通过 Blob 直链绕过 /api/records 的公开范围限制；tmp- 临时对象不涉及记录数据
   if (/^\d+\//.test(key)) {
     setHeader(event, 'Vary', 'Cookie')

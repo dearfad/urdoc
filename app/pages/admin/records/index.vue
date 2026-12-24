@@ -85,6 +85,7 @@
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.story') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.test') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.avatar') }}</th>
+                      <th class="px-3 py-3 font-medium">{{ t('admin.records.song') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.language') }}</th>
                       <th class="px-3 py-3 font-medium">{{ t('admin.records.public') }}</th>
                       <th class="px-3 py-3 text-right font-medium">{{ t('admin.records.actions') }}</th>
@@ -118,6 +119,14 @@
                         <UBadge
                           :label="record.hasAvatar ? t('admin.records.yes') : t('admin.records.no')"
                           :color="record.hasAvatar ? 'success' : 'neutral'"
+                          variant="subtle"
+                          size="xs"
+                        />
+                      </td>
+                      <td class="px-3 py-3">
+                        <UBadge
+                          :label="record.hasSong ? t('admin.records.yes') : t('admin.records.no')"
+                          :color="record.hasSong ? 'success' : 'neutral'"
                           variant="subtle"
                           size="xs"
                         />
@@ -166,10 +175,10 @@
                       </td>
                     </tr>
                     <tr v-if="!records.length && !pending">
-                      <td colspan="8" class="text-muted px-5 py-10 text-center">{{ t('admin.records.empty') }}</td>
+                      <td colspan="9" class="text-muted px-5 py-10 text-center">{{ t('admin.records.empty') }}</td>
                     </tr>
                     <tr v-if="pending">
-                      <td colspan="8" class="px-5 py-10 text-center">
+                      <td colspan="9" class="px-5 py-10 text-center">
                         <Icon name="i-lucide-loader-circle" class="text-muted mx-auto size-5 animate-spin" />
                       </td>
                     </tr>
@@ -311,6 +320,7 @@ interface AdminRecordRow extends AdminRecord {
   hasStory: boolean
   hasTest: boolean
   hasAvatar: boolean
+  hasSong: boolean
 }
 
 // data 列的结构与 /api/records 保存时一致，仅用于列表标记展示
@@ -319,6 +329,7 @@ interface RecordPayload {
   story?: { content?: unknown }
   test?: { content?: unknown }
   image?: { avatar?: unknown }
+  audio?: { song?: unknown }
 }
 
 const { data, pending, error, refresh } = useFetch<{ records: AdminRecord[] }>('/api/admin/records', {
@@ -340,6 +351,7 @@ const records = computed<AdminRecordRow[]>(() =>
       hasStory: hasContent(payload.story?.content),
       hasTest: hasContent(payload.test?.content),
       hasAvatar: Number(payload.image?.avatar) === 1,
+      hasSong: Number(payload.audio?.song) === 1,
     }
   }),
 )
@@ -391,6 +403,7 @@ function recordFlags(record: AdminRecordRow) {
     { key: 'case', label: t('admin.records.case'), has: record.hasCase },
     { key: 'story', label: t('admin.records.story'), has: record.hasStory },
     { key: 'test', label: t('admin.records.test'), has: record.hasTest },
+    { key: 'song', label: t('admin.records.song'), has: record.hasSong },
   ]
 }
 

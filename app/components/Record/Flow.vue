@@ -189,7 +189,7 @@
 
 <script setup lang="ts">
 import { VueDraggable } from 'vue-draggable-plus'
-import { blobToJpegBase64 } from '~/utils/image'
+import { blobToBase64, blobToJpegBase64 } from '~/utils/image'
 import { toRecordLanguage } from '~/utils/locale'
 import { savedRecordPreview } from '~/utils/recordContent'
 import type { RecordFlowNode, RecordStepKey, SavedRecord } from '~/types/record'
@@ -204,6 +204,7 @@ const caseStore = useCaseStore()
 const storyStore = useStoryStore()
 const testStore = useTestStore()
 const imageStore = useImageStore()
+const audioStore = useAudioStore()
 const { session, loggedIn } = useUserSession()
 
 // 教师与管理员均拥有保存记录的权限
@@ -222,7 +223,10 @@ const hasTestContent = computed(() => {
   return typeof content === 'string' ? !!content.trim() : Object.keys(content).length > 0
 })
 const hasAvatar = computed(() => !!imageStore.faceImages[0]?.url)
-const canSave = computed(() => hasCaseContent.value || hasStoryContent.value || hasTestContent.value || hasAvatar.value)
+const hasSong = computed(() => !!audioStore.songBase64 || !!audioStore.savedSongUrl)
+const canSave = computed(
+  () => hasCaseContent.value || hasStoryContent.value || hasTestContent.value || hasAvatar.value || hasSong.value,
+)
 const isReading = ref(false)
 const isSaving = ref(false)
 const isReadOpen = ref(false)
@@ -293,6 +297,13 @@ async function handleSave() {
       if (!res.ok) throw new Error('头像读取失败，请重新生成')
       avatarBase64 = await blobToJpegBase64(await res.blob())
     }
+    // 歌曲创作结果已是纯 base64；读取历史记录后若未重新生成，则回读已保存歌曲避免覆盖时丢失
+    let songBase64 = audioStore.songBase64
+    if (!songBase64 && audioStore.savedSongUrl) {
+      const res = await fetch(audioStore.savedSongUrl)
+      if (!res.ok) throw new Error('歌曲读取失败，请重新生成')
+      songBase64 = await blobToBase64(await res.blob())
+    }
     const language = record.language
     const response = await $fetch<{ id: number }>('/api/records', {
       method: 'POST',
@@ -306,6 +317,7 @@ async function handleSave() {
         comment: commentContent,
         test: testContent,
         avatar: avatarBase64,
+        song: songBase64,
       },
     })
     record.language = language

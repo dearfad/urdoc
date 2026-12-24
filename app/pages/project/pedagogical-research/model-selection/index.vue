@@ -168,6 +168,8 @@
 </template>
 
 <script setup lang="ts">
+import { AUDIO_T2M_OPTIONS, DEFAULT_AUDIO_T2M_TEMPLATE } from '~/utils/comfyTemplates'
+
 type ModelScene = 'chat' | 'image' | 'video' | 'audio'
 
 interface ComparisonModel {
@@ -242,13 +244,14 @@ const localModelOptions: Record<ModelScene, { label: string; value: string }[]> 
     { label: 'MiniMax H3 Image Edit', value: 'minimax-h3-image-edit' },
   ],
   video: [{ label: 'FastVideo FastH3（MiniMax H3 图生视频）', value: 'fastvideo-fasth3-i2v' }],
-  audio: [],
+  audio: AUDIO_T2M_OPTIONS,
 }
 
 function defaultLocalModel(scene: ModelScene): string {
   if (scene === 'chat') return modelStore.customModels.chat.chatTemplate ?? 'qwen3-text-gen'
   if (scene === 'image') return modelStore.customModels.image.t2iTemplate ?? 'z-image-turbo'
   if (scene === 'video') return modelStore.customModels.video.i2vTemplate ?? 'fastvideo-fasth3-i2v'
+  if (scene === 'audio') return modelStore.customModels.audio.t2mTemplate ?? DEFAULT_AUDIO_T2M_TEMPLATE
   return ''
 }
 

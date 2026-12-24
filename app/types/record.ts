@@ -19,6 +19,7 @@ export interface SavedRecord {
     }
     test?: { content?: unknown }
     image?: { avatar?: number | string }
+    audio?: { song?: number | string }
   } | null
 }
 

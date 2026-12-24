@@ -115,6 +115,7 @@ export const useModelStore = defineStore(
       editTemplate: 'qwen-image-2.1-turbo-edit',
       i2vTemplate: 'fastvideo-fasth3-i2v',
       chatTemplate: 'qwen3-text-gen',
+      t2mTemplate: DEFAULT_AUDIO_T2M_TEMPLATE,
     }
     const customModels = ref<CustomModels>({
       chat: { apiKey: '', baseURL: '', modelName: '', ...defaultTemplates },

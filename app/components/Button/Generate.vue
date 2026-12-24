@@ -17,7 +17,6 @@ const stores = {
   test: useTestStore(),
   rate: useRateStore(),
   image: useImageStore(),
-  audio: useAudioStore(),
   video: useVideoStore(),
 }
 

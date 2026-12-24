@@ -242,6 +242,15 @@
                 </UFormField>
               </template>
 
+              <template v-else-if="customScene === 'audio'">
+                <UFormField
+                  :label="t('settingsPage.t2mTemplateTitle')"
+                  :description="t('settingsPage.t2mTemplateHint')"
+                >
+                  <USelect v-model="t2mTemplate" :items="AUDIO_T2M_OPTIONS" variant="soft" size="lg" class="w-full" />
+                </UFormField>
+              </template>
+
               <template v-else>
                 <UFormField
                   :label="t('settingsPage.t2iTemplateTitle')"
@@ -259,7 +268,9 @@
               </template>
 
               <p class="text-xs text-muted">
-                {{ t('settingsPage.comfyTemplateNote', { type: customScene === 'chat' ? t('video.remoteChat') : customScene === 'video' ? t('video.remoteVideo') : t('video.remoteImage') }) }}
+                {{ customScene === 'audio'
+                  ? t('settingsPage.comfyTemplateNoteAudio')
+                  : t('settingsPage.comfyTemplateNote', { type: customScene === 'chat' ? t('video.remoteChat') : customScene === 'video' ? t('video.remoteVideo') : t('video.remoteImage') }) }}
               </p>
             </div>
 
@@ -287,6 +298,7 @@
 
 <script lang="ts" setup>
 import type { BreadcrumbItem } from '@nuxt/ui'
+import { AUDIO_T2M_OPTIONS, DEFAULT_AUDIO_T2M_TEMPLATE } from '~/utils/comfyTemplates'
 
 definePageMeta({
   title: '设置',
@@ -362,7 +374,7 @@ const sceneTemplates = computed<Record<CustomScene, ModelTemplate[]>>(() => {
 
 const modelTemplates = computed(() => sceneTemplates.value[customScene.value])
 
-// 内置模板选项：文生图五选一、图像编辑二选一，图生视频与文本生成各固定一套
+// 内置模板选项：文生图五选一、图像编辑二选一、文本转歌曲三选一，图生视频与文本生成各固定一套
 const t2iOptions = [
   { label: 'Qwen Image 2.1 Turbo', value: 'qwen-image-2.1-turbo' },
   { label: 'Z-Image Turbo', value: 'z-image-turbo' },
@@ -408,19 +420,22 @@ const chatTemplate = computed({
   },
 })
 
+const t2mTemplate = computed({
+  get: () => modelStore.customModels.audio.t2mTemplate ?? DEFAULT_AUDIO_T2M_TEMPLATE,
+  set: (val: string) => {
+    modelStore.customModels.audio.t2mTemplate = val
+  },
+})
+
 // 与图像调用侧保持一致：模型名称为 ComfyUI（忽略大小写与首尾空格）时才视为本地 ComfyUI
 const isLocalComfyUI = computed(
   () => String(modelStore.customModels[customScene.value]?.modelName ?? '').trim().toLowerCase() === 'comfyui',
 )
 
-// 对话、图像与视频场景选中「本地 ComfyUI」快捷模板后展示各自的专用模板卡片
-const showComfyTemplates = computed(
-  () =>
-    (customScene.value === 'chat' || customScene.value === 'image' || customScene.value === 'video') &&
-    isLocalComfyUI.value,
-)
+// 各场景选中「本地 ComfyUI」快捷模板后展示各自的专用模板卡片
+const showComfyTemplates = computed(() => isLocalComfyUI.value)
 
-// 使用说明在选中「本地 ComfyUI」后展示；音频场景也保留提示，说明其尚未接入
+// 使用说明在选中「本地 ComfyUI」后展示
 const showComfyHint = computed(() => isLocalComfyUI.value)
 
 const comfyHint = computed(() => {
@@ -447,6 +462,7 @@ function clearCustom() {
     editTemplate: 'qwen-image-2.1-turbo-edit',
     i2vTemplate: 'fastvideo-fasth3-i2v',
     chatTemplate: 'qwen3-text-gen',
+    t2mTemplate: DEFAULT_AUDIO_T2M_TEMPLATE,
   }
 }
 

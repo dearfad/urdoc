@@ -272,7 +272,7 @@ const docStatusOverrides: Record<string, DocStatus> = {
 }
 
 const docs = computed(() =>
-  flattenDocNav().map((doc) => ({ ...doc, status: docStatusOverrides[doc.slug] ?? defaultDocStatus })),
+  flattenDocNav(t).map((doc) => ({ ...doc, status: docStatusOverrides[doc.slug] ?? defaultDocStatus })),
 )
 
 const allGroups = computed(() => [...cstarParts.value, ...multimodalTools.value])

@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import type { z } from 'zod'
 import type { AdminRecord } from '~/types/admin'
-import { getAvatarStore, recordAvatarKey } from './avatar-blob'
+import { getAvatarStore, recordAvatarKey, recordSongKey } from './avatar-blob'
 import { parseJsonb, parseRecordLanguage, parseRecordPublic } from './pg'
 
 // records 表原始行：数据接口可能把 bigint 返回为数字或字符串，jsonb 可能返回字符串，boolean 可能是布尔或文本
@@ -62,11 +62,13 @@ export function throwRecordsDbError(error: { message: string; code?: string }): 
   throw createError({ statusCode: 500, message: error.message })
 }
 
-// 删除记录时清理固定 key 的头像对象；失败仅记录日志，另有头像清理接口兜底
-export async function removeRecordAvatar(id: number): Promise<void> {
-  try {
-    await getAvatarStore().delete(recordAvatarKey(id))
-  } catch (error) {
-    console.warn('[admin-records] 清理头像失败：', id, error)
+// 删除记录时清理固定 key 的头像与歌曲对象；失败仅记录日志，另有 Blob 清理接口兜底
+export async function removeRecordBlobs(id: number): Promise<void> {
+  for (const key of [recordAvatarKey(id), recordSongKey(id)]) {
+    try {
+      await getAvatarStore().delete(key)
+    } catch (error) {
+      console.warn('[admin-records] 清理记录媒体失败：', key, error)
+    }
   }
 }

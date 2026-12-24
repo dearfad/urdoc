@@ -1,14 +1,14 @@
 import { createPgClient } from '../../../utils/pg'
 import {
   parseRecordId,
-  removeRecordAvatar,
+  removeRecordBlobs,
   requireRecordAdmin,
   throwRecordsDbError,
   toAdminRecord,
   type RecordRow,
 } from '../../../utils/admin-records'
 
-// 管理页删除记录：服务端强制校验管理员身份，并清理对应头像对象
+// 管理页删除记录：服务端强制校验管理员身份，并清理对应头像与歌曲对象
 export default defineEventHandler(async (event) => {
   await requireRecordAdmin(event)
   const id = parseRecordId(event)
@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   if (error) throwRecordsDbError(error)
   if (!data) throw createError({ statusCode: 404, message: `记录 #${id} 不存在，无法删除` })
 
-  await removeRecordAvatar(id)
+  await removeRecordBlobs(id)
 
   return { record: toAdminRecord(data as RecordRow) }
 })

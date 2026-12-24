@@ -33,7 +33,7 @@
         variant="ghost"
         size="md"
         class="min-h-11 sm:min-h-0"
-        :ui="{ label: 'font-bold text-base', leadingIcon: userLeadingIconClass }"
+        :ui="{ label: 'font-medium text-base', leadingIcon: userLeadingIconClass }"
       />
     </UDropdownMenu>
     <UTooltip v-else :text="t('user.login')">
@@ -45,7 +45,7 @@
         color="neutral"
         variant="ghost"
         class="min-h-11 sm:min-h-0"
-        :ui="{ label: 'font-bold text-base', leadingIcon: 'size-6 text-primary' }"
+        :ui="{ label: 'font-medium text-base', leadingIcon: 'size-6 text-primary' }"
       />
     </UTooltip>
   </div>

@@ -1,5 +1,6 @@
 import type { RecordLanguage } from '~/types/admin'
 import type { RecordStepKey, RecordStepMeta, SavedRecord } from '~/types/record'
+import { resolveRecordLanguage } from '~/utils/locale'
 import { useCaseStore } from '~/stores/case'
 import { useStoryStore } from '~/stores/story'
 import { useTestStore } from '~/stores/test'
@@ -140,6 +141,9 @@ const CONTEXT_LABELS = {
     generatedImage: (n: number) => `创作图像：已生成 ${n} 张`,
     illustration: (n: number) => `故事插图：已生成 ${n} 张`,
     synthesizedText: '已合成文本：',
+    audioReady: '已生成音频',
+    songReady: '已创作歌曲',
+    savedSong: '已保存歌曲',
     currentAudio: '当前音频：',
     videoReady: (url: string) => `已生成患者影像：${url}`,
     truncated: (limit: number) => `…（本段内容较长，仅保留前 ${limit} 字）`,
@@ -166,6 +170,9 @@ const CONTEXT_LABELS = {
     generatedImage: (n: number) => `Generated image: ${n} generated`,
     illustration: (n: number) => `Story illustration: ${n} generated`,
     synthesizedText: 'Synthesized text: ',
+    audioReady: 'Audio generated',
+    songReady: 'Song created',
+    savedSong: 'Saved song',
     currentAudio: 'Current audio: ',
     videoReady: (url: string) => `Generated patient video: ${url}`,
     truncated: (limit: number) => `... (truncated to the first ${limit} characters)`,
@@ -250,10 +257,46 @@ export function readStepSections(
       const texts = Object.keys(audioStore.cache)
       const parts: string[] = []
       if (texts.length) parts.push(`${labels.synthesizedText}\n${texts.join('\n')}`)
-      if (audioStore.audioUrl) parts.push(`${labels.currentAudio}${audioStore.audioUrl}`)
+      // 音频二进制（data URL / base64）不写入提示词上下文，仅保留简短标记；
+      // 歌曲是否存在由签名中的音频指纹负责感知，见 getStepSignatures
+      if (audioStore.songBase64 || audioStore.songUrl) parts.push(labels.songReady)
+      else if (audioStore.savedSongUrl) parts.push(labels.savedSong)
+      else if (audioStore.audioUrl) parts.push(labels.audioReady)
       return parts.length ? [{ title: labels.audio, content: truncate(parts.join('\n'), limit, language) }] : []
     }
   }
+}
+
+// 患者自述场景：只提供身份、症状体征与检查结果，剔除诊断 / 治疗 / 手术 / 病理字段，
+// 并排除含专业点评的「话题讨论」「专家点评」，使患者以尚未获知诊断、前来咨询的视角叙述
+const PATIENT_EXCLUDED_CASE_KEYS = new Set([
+  '诊断',
+  '治疗',
+  '手术',
+  '病理',
+  'diagnosis',
+  'treatment',
+  'surgery',
+  'pathology',
+])
+
+export function buildPatientStatementBrief(limit = SECTION_LIMIT): string {
+  const language = resolveRecordLanguage()
+  const labels = getContextLabels(language)
+  const content = useCaseStore().case.content
+  const sections: ContentSection[] = []
+  if (content && typeof content === 'object' && !Array.isArray(content)) {
+    const filtered = Object.fromEntries(
+      Object.entries(content).filter(([key]) => !PATIENT_EXCLUDED_CASE_KEYS.has(key.trim().toLowerCase())),
+    )
+    sections.push(...section(labels.case, filtered, limit, language))
+  }
+  const storyStore = useStoryStore()
+  sections.push(
+    ...section(labels.story, storyStore.story.content, limit, language),
+    ...section(labels.conversation, storyStore.conversation.content, limit, language),
+  )
+  return sections.map((item) => `## ${item.title}\n${item.content}`).join('\n\n').trim()
 }
 
 // 按当前顺序收集除目标步骤外的全部已有内容；order 缺项时自动补齐，保证自由顺序下不丢上下文
@@ -299,6 +342,17 @@ export function getStepSignatures(): Record<RecordStepKey, string> {
       ]
       const urlFingerprint = urls.length ? fingerprint(urls.join('|')) : ''
       result[key] = urlFingerprint ? `${fingerprint(text)}|${urlFingerprint}` : fingerprint(text)
+      continue
+    }
+    if (key === 'audio') {
+      // 与图像一致：正文只保留简短标记，另附音频数据指纹，使重新生成歌曲或读取历史歌曲都刷新状态
+      const audioStore = useAudioStore()
+      const markers = [
+        audioStore.songBase64 ? fingerprint(audioStore.songBase64) : '',
+        audioStore.savedSongUrl ?? '',
+        audioStore.audioUrl && !audioStore.songBase64 ? fingerprint(audioStore.audioUrl) : '',
+      ].filter(Boolean)
+      result[key] = markers.length ? `${fingerprint(text)}|${markers.join('|')}` : fingerprint(text)
       continue
     }
     result[key] = fingerprint(text)

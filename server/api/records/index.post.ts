@@ -1,5 +1,11 @@
 import { normalizeRecordLanguage } from '~/types/admin'
-import { getAvatarStore, putAvatarBuffer, recordAvatarKey } from '../../utils/avatar-blob'
+import {
+  getAvatarStore,
+  putAvatarBuffer,
+  putSongBuffer,
+  recordAvatarKey,
+  recordSongKey,
+} from '../../utils/avatar-blob'
 import { createPgClient, parseRecordLanguage, resolveRequestLanguage } from '../../utils/pg'
 import { incrementUsage } from '../../utils/usage'
 
@@ -43,14 +49,18 @@ export default defineEventHandler(async (event) => {
   const rawAvatar = typeof body?.avatar === 'string' ? body.avatar.trim() : ''
   const avatarBase64 = rawAvatar.includes(',') ? rawAvatar.slice(rawAvatar.indexOf(',') + 1) : rawAvatar
   const hasAvatar = /^[A-Za-z0-9+/]+={0,2}$/.test(avatarBase64)
+  const rawSong = typeof body?.song === 'string' ? body.song.trim() : ''
+  const songBase64 = rawSong.includes(',') ? rawSong.slice(rawSong.indexOf(',') + 1) : rawSong
+  const hasSong = /^[A-Za-z0-9+/]+={0,2}$/.test(songBase64)
 
-  // data 列只存内容与头像标记（1 有 / 0 无），图片本体在 Blob 的 <id>/avatar.jpg
+  // data 列只存内容与媒体标记（1 有 / 0 无），图片与歌曲本体分别在 Blob 的 <id>/avatar.jpg、<id>/song.mp3
   const payload = {
     data: {
       case: { content: caseContent },
       story: { content: storyContent, conversation, discussion, comment },
       test: { content: testContent },
       image: { avatar: hasAvatar ? 1 : 0 },
+      audio: { song: hasSong ? 1 : 0 },
     },
   }
   const db = createPgClient()
@@ -83,7 +93,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // 固定 key：按记录 id 覆盖写入；没有头像时清掉旧对象，保持 Blob 与标记一致
+  // 固定 key：按记录 id 覆盖写入；没有媒体时清掉旧对象，保持 Blob 与标记一致
   const avatarKey = recordAvatarKey(recordId)
   if (hasAvatar) {
     const buffer = Buffer.from(avatarBase64, 'base64')
@@ -93,6 +103,17 @@ export default defineEventHandler(async (event) => {
       await getAvatarStore().delete(avatarKey)
     } catch (error) {
       console.warn('[records] 清理旧头像失败：', avatarKey, error)
+    }
+  }
+
+  const songKey = recordSongKey(recordId)
+  if (hasSong) {
+    await putSongBuffer(Buffer.from(songBase64, 'base64'), songKey)
+  } else {
+    try {
+      await getAvatarStore().delete(songKey)
+    } catch (error) {
+      console.warn('[records] 清理旧歌曲失败：', songKey, error)
     }
   }
 

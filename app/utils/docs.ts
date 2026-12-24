@@ -1,146 +1,183 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
 
 export interface DocNavItem {
-  label: string
   icon: string
   slug: string
-  description?: string
 }
 
 export interface DocGroup {
-  label: string
+  /** 分组标题的 i18n 键，如 docsNav.group.project */
+  labelKey: string
   icon: string
   children: DocNavItem[]
 }
 
 /**
  * 文档导航树：只负责导航结构，驱动文档中心落地页卡片与侧边栏。
- * 正文统一由 content/docs/ 下的 Markdown 提供，slug 与文件路径一一对应；
- * content/ 按 Nuxt Content 的约定目录提前就位，方便以后迁移到 queryCollection()。
+ * 正文由 content/docs/<语言>/<slug>.md 提供，slug 与文件路径一一对应；
+ * 标题与描述存于 i18n（i18n/locales/ 的 docsNav 区块），当前语言版本缺失时回退 zh。
  */
 export const docNav: (DocNavItem | DocGroup)[] = [
-  { label: '文档概览', icon: 'i-lucide-book-open', slug: 'index', description: 'URDOC 平台文档总览' },
-  { label: '平台介绍', icon: 'i-lucide-info', slug: 'platform-intro', description: 'URDOC 平台的设计理念与愿景' },
-  { label: '快速开始', icon: 'i-lucide-rocket', slug: 'getting-started', description: '快速上手平台功能' },
+  { icon: 'i-lucide-book-open', slug: 'index' },
+  { icon: 'i-lucide-info', slug: 'platform-intro' },
+  { icon: 'i-lucide-rocket', slug: 'getting-started' },
   {
-    label: '研究项目',
+    labelKey: 'docsNav.group.project',
     icon: 'i-lucide-folder-kanban',
     children: [
-      { label: '叙事医学', icon: 'i-lucide-book-plus', slug: 'project/narrative-medicine' },
-      { label: '临床实战', icon: 'i-lucide-stethoscope', slug: 'project/clinical-simulation' },
-      { label: '教学研究', icon: 'i-lucide-graduation-cap', slug: 'project/pedagogical-research' },
-      { label: '研究平台改造计划', icon: 'i-lucide-clipboard-list', slug: 'project/project-roadmap' },
+      { icon: 'i-lucide-book-plus', slug: 'project/narrative-medicine' },
+      { icon: 'i-lucide-stethoscope', slug: 'project/clinical-simulation' },
+      { icon: 'i-lucide-graduation-cap', slug: 'project/pedagogical-research' },
+      { icon: 'i-lucide-clipboard-list', slug: 'project/project-roadmap' },
     ],
-  } as DocGroup,
+  },
   {
-    label: 'CSTAR 框架',
+    labelKey: 'docsNav.group.cstar',
     icon: 'i-lucide-circle-star',
     children: [
-      { label: '框架说明', icon: 'i-lucide-circle-star', slug: 'cstar/index' },
-      { label: '生成病例', icon: 'i-mdi-alpha-c-circle', slug: 'cstar/case' },
-      { label: '编写故事', icon: 'i-mdi-alpha-s-circle', slug: 'cstar/story' },
-      { label: '考核理论', icon: 'i-mdi-alpha-t-circle', slug: 'cstar/test' },
-      { label: '互动实践', icon: 'i-mdi-alpha-a-circle', slug: 'cstar/act' },
-      { label: '评估能力', icon: 'i-mdi-alpha-r-circle', slug: 'cstar/rate' },
+      { icon: 'i-lucide-circle-star', slug: 'cstar/index' },
+      { icon: 'i-mdi-alpha-c-circle', slug: 'cstar/case' },
+      { icon: 'i-mdi-alpha-s-circle', slug: 'cstar/story' },
+      { icon: 'i-mdi-alpha-t-circle', slug: 'cstar/test' },
+      { icon: 'i-mdi-alpha-a-circle', slug: 'cstar/act' },
+      { icon: 'i-mdi-alpha-r-circle', slug: 'cstar/rate' },
     ],
-  } as DocGroup,
+  },
   {
-    label: '多模态工具',
+    labelKey: 'docsNav.group.multimodal',
     icon: 'i-lucide-file-stack',
     children: [
-      { label: '工具说明', icon: 'i-lucide-file-stack', slug: 'multimodal/index' },
-      { label: '图像创作', icon: 'i-lucide-image', slug: 'multimodal/image' },
-      { label: '影像渲染', icon: 'i-lucide-video', slug: 'multimodal/video' },
-      { label: '音频合成', icon: 'i-lucide-audio-lines', slug: 'multimodal/audio' },
+      { icon: 'i-lucide-file-stack', slug: 'multimodal/index' },
+      { icon: 'i-lucide-image', slug: 'multimodal/image' },
+      { icon: 'i-lucide-video', slug: 'multimodal/video' },
+      { icon: 'i-lucide-audio-lines', slug: 'multimodal/audio' },
     ],
-  } as DocGroup,
+  },
   {
-    label: '开发者指南',
+    labelKey: 'docsNav.group.development',
     icon: 'i-lucide-code',
     children: [
-      { label: '开发指南', icon: 'i-lucide-code', slug: 'development/index', description: '架构、技术栈与部署说明' },
-      { label: '自定义教科书', icon: 'i-lucide-book-type', slug: 'development/custom-textbook', description: '自定义教科书数据结构' },
-      { label: '数据组织结构', icon: 'i-lucide-tree-pine', slug: 'development/data-architecture', description: '通用树形节点模型与 Record 设计' },
-      { label: '图片生成系统', icon: 'i-lucide-image', slug: 'development/image-generation', description: '图片生成 API、Composable 与 Store 设计' },
-      { label: 'API 接口指南', icon: 'i-lucide-route', slug: 'development/api-guide', description: '后端 API 统一入口与 Provider 开发规范' },
-      { label: '病历组件指南', icon: 'i-mdi-alpha-c-circle', slug: 'development/case-guide', description: 'Case 组件 Props、Slots 与 Store 开发参考' },
-      { label: '功能标签指南', icon: 'i-lucide-tags', slug: 'development/label-guide', description: '逐句功能标注提升论证可信度与逻辑性' },
-      { label: '叙事医学显示模板', icon: 'i-lucide-palette', slug: 'development/narrative-template', description: '新增显示模板与自定义区块布局' },
-      { label: '数据库开发路线', icon: 'i-lucide-database', slug: 'development/database-plan', description: 'Turso 数据库集成开发大纲' },
-      { label: 'EdgeOne 存储', icon: 'i-lucide-hard-drive', slug: 'development/edgeone-storage', description: 'PostgreSQL 配额与使用限制' },
+      { icon: 'i-lucide-code', slug: 'development/index' },
+      { icon: 'i-lucide-book-type', slug: 'development/custom-textbook' },
+      { icon: 'i-lucide-tree-pine', slug: 'development/data-architecture' },
+      { icon: 'i-lucide-image', slug: 'development/image-generation' },
+      { icon: 'i-lucide-route', slug: 'development/api-guide' },
+      { icon: 'i-mdi-alpha-c-circle', slug: 'development/case-guide' },
+      { icon: 'i-lucide-tags', slug: 'development/label-guide' },
+      { icon: 'i-lucide-palette', slug: 'development/narrative-template' },
+      { icon: 'i-lucide-database', slug: 'development/database-plan' },
+      { icon: 'i-lucide-hard-drive', slug: 'development/edgeone-storage' },
     ],
-  } as DocGroup,
+  },
 ]
 
-export function getDocTitle(slug: string): string {
-  for (const item of docNav) {
-    if ('slug' in item && item.slug === slug) return item.label
-    if ('children' in item) {
-      const child = item.children.find((c) => c.slug === slug)
-      if (child) return child.label
-    }
-  }
-  return slug
+/** 文档回退语言：与 nuxt.config.ts 的 defaultLocale 一致，当前语言版本缺失时回退到它 */
+const DOC_FALLBACK_LOCALE = 'zh'
+
+/** 文档标题 i18n 键：slug 'cstar/case' → 'docsNav.cstar.case.label' */
+export function docLabelKey(slug: string): string {
+  return `docsNav.${slug.replace(/\//g, '.')}.label`
 }
 
-export function flattenDocNav(): DocNavItem[] {
-  const result: DocNavItem[] = []
+/** 文档描述 i18n 键：slug 'development/index' → 'docsNav.development.index.description' */
+export function docDescriptionKey(slug: string): string {
+  return `docsNav.${slug.replace(/\//g, '.')}.description`
+}
+
+/** 取文档标题；无对应 i18n 条目（未知路径）时原样返回 slug */
+export function getDocTitle(slug: string, t: (key: string) => string, te: (key: string) => boolean): string {
+  const key = docLabelKey(slug)
+  return te(key) ? t(key) : slug
+}
+
+/** 展开所有文档条目（不含分组标题），label 经 t 解析 */
+export function flattenDocNav(t: (key: string) => string): Array<DocNavItem & { label: string }> {
+  const result: Array<DocNavItem & { label: string }> = []
   for (const item of docNav) {
-    if ('slug' in item) {
-      result.push(item)
-    } else if ('children' in item) {
-      result.push(...item.children)
+    if ('children' in item) {
+      result.push(...item.children.map((child) => ({ ...child, label: t(docLabelKey(child.slug)) })))
+    } else {
+      result.push({ ...item, label: t(docLabelKey(item.slug)) })
     }
   }
   return result
 }
 
-// `~` 指向 app/，文档已迁至项目根目录 content/，故用相对路径回溯到根目录
-// 以后接入 Nuxt Content 时，此处可整体替换为 queryCollection()
+// `~` 指向 app/，文档位于项目根目录 content/，故用相对路径回溯到根目录。
+// 文件按 content/docs/<语言>/<slug>.md 组织，构建时一次性 glob 收录；
+// 以后接入 Nuxt Content 时，此处可整体替换为 queryCollectionI18n()。
 const docCache = import.meta.glob('../../content/docs/**/*.md', {
   query: '?raw',
   import: 'default',
 }) as Record<string, () => Promise<string>>
 
-export function getDocContent(slug: string): Promise<string> {
-  const key = slug === 'index' ? 'index' : slug
-  for (const path in docCache) {
-    const normalized = path.replace(/\\/g, '/')
-    const match = normalized.match(/content\/docs\/(.+)\.md$/)
-    if (match && match[1] === key) {
-      return docCache[path]!()
-    }
+/** 查找表：'zh/cstar/case' → 加载函数，模块加载时构建一次 */
+const docIndex = new Map<string, () => Promise<string>>()
+for (const path in docCache) {
+  const normalized = path.replace(/\\/g, '/')
+  const match = normalized.match(/content\/docs\/([^/]+)\/(.+)\.md$/)
+  if (match) docIndex.set(`${match[1]}/${match[2]}`, docCache[path]!)
+}
+
+/** 非默认语言时把正文内的绝对链接 ](/docs/…) 改写为 ](/<语言>/docs/…) */
+function localizeDocLinks(content: string, locale: string): string {
+  if (locale === DOC_FALLBACK_LOCALE) return content
+  return content.replaceAll('](/docs/', `](/${locale}/docs/`)
+}
+
+/**
+ * 按 slug 读取文档正文：优先当前语言，缺失时回退 zh；
+ * 链接重写以请求的语言为准，回退内容的链接同样指向当前语言。
+ */
+export function getDocContent(slug: string, locale: string): Promise<string> {
+  const candidates = locale === DOC_FALLBACK_LOCALE ? [locale] : [locale, DOC_FALLBACK_LOCALE]
+  for (const lang of candidates) {
+    const loader = docIndex.get(`${lang}/${slug}`)
+    if (loader) return loader().then((content) => localizeDocLinks(content, locale))
   }
   throw createError({ statusCode: 404, message: `Document not found: ${slug}` })
 }
 
+/** 不含语言前缀的文档路由路径，调用方统一经 localePath() 包装 */
 export function toDocHref(slug: string): string {
   return `/docs/${slug}`
 }
 
-export function generateDocSidebarItems(): NavigationMenuItem[] {
+/**
+ * 生成侧边栏文档菜单。
+ * t、te 与 localePath 由组件 setup 注入，避免 utils 直接依赖 composable 上下文
+ * （与 project.ts 的 generateProjectSidebarItems 同一约定）。
+ */
+export function generateDocSidebarItems(
+  t: (key: string) => string,
+  te: (key: string) => boolean,
+  localePath: (path: string) => string,
+): NavigationMenuItem[] {
   return docNav.map((item) => {
     if ('children' in item) {
       return {
-        label: item.label,
+        label: t(item.labelKey),
         icon: item.icon,
         defaultOpen: false,
         trailingIcon: 'i-lucide-plus',
         ui: { linkTrailingIcon: 'group-data-[state=open]:rotate-45' },
         children: item.children.map((child) => ({
-          label: child.label,
+          label: t(docLabelKey(child.slug)),
           icon: child.icon,
-          to: toDocHref(child.slug),
-          onSelect: () => navigateTo(toDocHref(child.slug)),
+          to: localePath(toDocHref(child.slug)),
+          onSelect: () => navigateTo(localePath(toDocHref(child.slug))),
+          class: 'font-medium text-base',
         })),
       } satisfies NavigationMenuItem
     }
+    const descKey = docDescriptionKey(item.slug)
     return {
-      label: item.label,
+      label: t(docLabelKey(item.slug)),
       icon: item.icon,
-      to: toDocHref(item.slug),
-      description: item.description,
-      onSelect: () => navigateTo(toDocHref(item.slug)),
+      to: localePath(toDocHref(item.slug)),
+      description: te(descKey) ? t(descKey) : undefined,
+      onSelect: () => navigateTo(localePath(toDocHref(item.slug))),
+      class: 'font-medium text-base',
     } satisfies NavigationMenuItem
   })
 }

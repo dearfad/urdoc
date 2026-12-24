@@ -1,4 +1,7 @@
-const VERSION = '2026-06-11'
+import { normalizeErrorMessage } from '~/utils/error'
+import type { SongPlan, SongStatus } from '~/types/audio'
+
+const VERSION = '2026-12-24b'
 
 export type AudioCacheEntry = {
   url: string
@@ -13,35 +16,159 @@ export const useAudioStore = defineStore('audio', () => {
   const audioApi = useAudioApi()
 
   const cache = ref<Record<string, AudioCacheEntry>>({})
+  // 读取历史记录后指向 /api/blob/records/<id>/song.mp3，供歌曲创作页播放已保存的歌曲
+  const savedSongUrl = ref<string | null>(null)
 
-  const status = computed(() => audioApi.chatStatus.value)
-  const audioUrl = computed(() => audioApi.audioUrl.value)
-  const synthesizeStatus = computed(() => audioApi.synthesizeStatus.value)
+  // 歌曲创作状态与计时收敛在 store：切换页面导致组件卸载后，请求与计时仍继续，返回即可恢复显示
+  const songStatus = ref<SongStatus>('idle')
+  const songBusy = computed(() => songStatus.value === 'planning' || songStatus.value === 'generating')
+  const songPlan = ref<SongPlan | null>(null)
+  const songUrl = ref<string | null>(null)
+  const songDurationMs = ref<number | null>(null)
+  const songGeneratingMs = ref(0)
+  // 对话策划阶段失败时 useAudioApi 不会弹提示，交给页面在返回后展示
+  const songError = ref<string | null>(null)
+  const playableSongUrl = computed(() => songUrl.value ?? savedSongUrl.value)
 
-  function reset() {
-    cache.value = {}
-    audioApi.reset()
+  let songStartedAt = 0
+  let songTimer: ReturnType<typeof setInterval> | null = null
+
+  function stopSongTimer() {
+    if (songTimer) {
+      clearInterval(songTimer)
+      songTimer = null
+    }
   }
 
-  async function generate() {
+  function startSongTimer(): number {
+    stopSongTimer()
+    songStartedAt = Date.now()
+    songGeneratingMs.value = 0
+    songTimer = setInterval(() => {
+      songGeneratingMs.value = Date.now() - songStartedAt
+    }, 250)
+    return songStartedAt
+  }
+
+  // 语音合成与歌曲创作共用 synthesizeStatus，流程条的「生成中」以此为准
+  const status = computed(() => audioApi.synthesizeStatus.value)
+  const audioUrl = computed(() => audioApi.audioUrl.value)
+  const songBase64 = computed(() => audioApi.songBase64.value)
+  const synthesizeStatus = status
+
+  function setSavedSongUrl(url: string | null) {
+    savedSongUrl.value = url
+  }
+
+  function clearSongError() {
+    songError.value = null
+  }
+
+  function isLocalComfyUI(): boolean {
     const model = useModelStore().activeModels.audio
-    const context = await buildGenerationContext({
-      type: 'audio',
-      task: 'generate',
-      target: 'audio',
-      hints: ['生成语音'],
-    })
-    audioApi.sendGenerate(
-      context.text,
-      {
-        type: 'audio',
-        task: 'generate',
-        model,
-        reasoning: false,
-        instructions: context.instructions,
-        providerOptions: useProviderStore().getProviderOptions(model.provider, false),
-      },
-    )
+    return model?.provider === 'Custom' && String(model?.name ?? '').trim().toLowerCase() === 'comfyui'
+  }
+
+  async function generateSong(brief: string) {
+    if (songBusy.value || !brief || !isLocalComfyUI()) return
+    audioApi.stop()
+    stopSongTimer()
+    songPlan.value = null
+    songUrl.value = null
+    songDurationMs.value = null
+    songGeneratingMs.value = 0
+    songError.value = null
+    savedSongUrl.value = null
+    songStatus.value = 'planning'
+    try {
+      // 一次对话调用同时得到 caption 与 lyrics
+      const plan = await audioApi.generateSongPlan(brief)
+      songPlan.value = plan
+      songStatus.value = 'generating'
+      const startedAt = startSongTimer()
+      const result = await audioApi.createSong({
+        model: useModelStore().activeModels.audio as Model,
+        caption: plan.caption,
+        lyrics: plan.lyrics,
+      })
+      const elapsed = Date.now() - startedAt
+      stopSongTimer()
+      if (!result) {
+        songStatus.value = 'idle'
+        return
+      }
+      songDurationMs.value = elapsed
+      songUrl.value = result.url
+      songStatus.value = 'idle'
+    } catch (err: any) {
+      stopSongTimer()
+      songDurationMs.value = null
+      songGeneratingMs.value = 0
+      if (err?.name === 'AbortError') {
+        songStatus.value = 'idle'
+        return
+      }
+      songStatus.value = 'error'
+      // 歌曲模型调用失败已由 useAudioApi 提示，这里仅记录对话策划阶段失败
+      if (!songPlan.value) {
+        songError.value = normalizeErrorMessage(err)
+      }
+    }
+  }
+
+  async function regenerateSong() {
+    if (songBusy.value || !songPlan.value || !isLocalComfyUI()) return
+    stopSongTimer()
+    songUrl.value = null
+    songDurationMs.value = null
+    songGeneratingMs.value = 0
+    songError.value = null
+    savedSongUrl.value = null
+    songStatus.value = 'generating'
+    try {
+      const startedAt = startSongTimer()
+      const result = await audioApi.createSong({
+        model: useModelStore().activeModels.audio as Model,
+        caption: songPlan.value.caption,
+        lyrics: songPlan.value.lyrics,
+      })
+      const elapsed = Date.now() - startedAt
+      stopSongTimer()
+      if (!result) {
+        songStatus.value = 'idle'
+        return
+      }
+      songDurationMs.value = elapsed
+      songUrl.value = result.url
+      songStatus.value = 'idle'
+    } catch (err: any) {
+      stopSongTimer()
+      songDurationMs.value = null
+      songGeneratingMs.value = 0
+      if (err?.name === 'AbortError') {
+        songStatus.value = 'idle'
+        return
+      }
+      songStatus.value = 'error'
+    }
+  }
+
+  function stopSong() {
+    audioApi.stop()
+    stopSongTimer()
+    songStatus.value = 'idle'
+    songGeneratingMs.value = 0
+    songDurationMs.value = null
+    songError.value = null
+  }
+
+  function reset() {
+    stopSong()
+    cache.value = {}
+    savedSongUrl.value = null
+    songPlan.value = null
+    songUrl.value = null
+    audioApi.reset()
   }
 
   async function synthesize(text: string): Promise<AudioCacheEntry> {
@@ -62,7 +189,39 @@ export const useAudioStore = defineStore('audio', () => {
     delete cache.value[text]
   }
 
-  return { version, cache, audioUrl, synthesizeStatus, reset, generate, synthesize, clearCache, removeFromCache, status }
+  return {
+    version,
+    cache,
+    audioUrl,
+    songBase64,
+    savedSongUrl,
+    songStatus,
+    songBusy,
+    songPlan,
+    songUrl,
+    songDurationMs,
+    songGeneratingMs,
+    songError,
+    playableSongUrl,
+    setSavedSongUrl,
+    clearSongError,
+    isLocalComfyUI,
+    generateSong,
+    regenerateSong,
+    stopSong,
+    synthesizeStatus,
+    reset,
+    synthesize,
+    clearCache,
+    removeFromCache,
+    status,
+  }
+},
+{
+  // 歌曲创作运行时状态与 data URL 不持久化，避免刷新后残留假生成中或撑爆本地存储
+  unstorage: {
+    omit: ['songStatus', 'songPlan', 'songUrl', 'songDurationMs', 'songGeneratingMs', 'songError'],
+  },
 })
 
 // // Voice Model
