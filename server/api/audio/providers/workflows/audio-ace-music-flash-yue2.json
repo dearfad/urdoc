@@ -1,0 +1,256 @@
+{
+  "1": {
+    "inputs": {
+      "ckpt_name": "ace_music_v1_flash_int8_convrot.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "Checkpoint加载器（简易）"
+    }
+  },
+  "2": {
+    "inputs": {
+      "value": "A warm indie-folk song, 104 BPM, 4/4, G major, English-language vocals.\nClose, intimate female lead with a gentle natural vibrato, joined by a soft male harmony in the choruses.\nInstrumentation: fingerpicked acoustic guitar, upright bass, brushed drums, a warm nylon-string guitar counter-melody, gentle fiddle on the choruses and soft glockenspiel accents.\nIntro: solo fingerpicked guitar over light room tone, then upright bass and brushed kit enter for the verse. Verses stay sparse with guitar, bass and a quiet brushed snare. Choruses lift with fiddle, harmony vocals and a soft tambourine. Outro ends on the picked guitar figure with one held chord. Hopeful, sunlit, nostalgic live-room mood."
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Caption"
+    }
+  },
+  "3": {
+    "inputs": {
+      "value": "[Verse 1]\nMorning ferry hums against the pier\nKettles whistle in the pale blue air\nYou left a note beside the kitchen door\nHold this light until I'm home once more\n\n[Chorus]\nSing me slow, let the morning hold us\nEvery road is rolling to the sea\nWe were only ever finding daylight\nChasing what the water showed to me\n\n[Verse 2]\nLanterns swinging on the harbor wall\nRopes are tugging on the wooden hull\nPaper birds above the market square\nEvery window keeps a little prayer\n\n[Chorus]\nSing me slow, let the morning hold us\nEvery road is rolling to the sea\nWe were only ever finding daylight\nChasing what the water showed to me\n\n[Outro]\nHold this light until I'm home\nHold this light until I'm home"
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "Lyrics"
+    }
+  },
+  "4": {
+    "inputs": {
+      "value": 180
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Maximum duration (seconds)"
+    }
+  },
+  "5": {
+    "inputs": {
+      "seed": 42
+    },
+    "class_type": "SeedNode",
+    "_meta": {
+      "title": "种子"
+    }
+  },
+  "6": {
+    "inputs": {
+      "caption": [
+        "2",
+        0
+      ],
+      "lyrics": [
+        "3",
+        0
+      ],
+      "duration": [
+        "4",
+        0
+      ],
+      "seed": [
+        "5",
+        0
+      ],
+      "max_abc_tokens": 8192,
+      "plan_mode": "generate",
+      "plan_mode.plan_temperature": 1,
+      "plan_mode.plan_top_k": 30,
+      "plan_mode.plan_top_p": 0.9,
+      "plan_mode.plan_repetition_penalty": 1,
+      "plan_mode.plan_penalty_window": 0,
+      "abc_temperature": 0.7,
+      "abc_top_k": 30,
+      "abc_top_p": 0.9,
+      "abc_repetition_penalty": 1.005,
+      "abc_penalty_window": 100,
+      "loop_depth": 2,
+      "clip": [
+        "1",
+        1
+      ]
+    },
+    "class_type": "AceMusicFlashGenerateABC",
+    "_meta": {
+      "title": "ACE Music Flash 生成 ABC"
+    }
+  },
+  "7": {
+    "inputs": {
+      "caption": [
+        "2",
+        0
+      ],
+      "lyrics": [
+        "3",
+        0
+      ],
+      "duration": [
+        "4",
+        0
+      ],
+      "seed": [
+        "5",
+        0
+      ],
+      "use_abc": false,
+      "plan_mode": "use supplied plan",
+      "plan_mode.plan": [
+        "6",
+        1
+      ],
+      "abc": [
+        "6",
+        0
+      ],
+      "music_temperature": 1,
+      "music_top_k": 100,
+      "music_top_p": 0.95,
+      "music_repetition_penalty": 1.2,
+      "music_penalty_window": 50,
+      "abc_temperature": 0.7,
+      "abc_top_k": 30,
+      "abc_top_p": 0.9,
+      "abc_repetition_penalty": 1.005,
+      "abc_penalty_window": 100,
+      "loop_depth": 2,
+      "clip": [
+        "1",
+        1
+      ]
+    },
+    "class_type": "TextEncodeAceMusicFlash",
+    "_meta": {
+      "title": "ACE Music Flash 生成音乐"
+    }
+  },
+  "21": {
+    "inputs": {
+      "seed": 42,
+      "steps": 32,
+      "cfg": 1,
+      "sampler_name": "dpm_2",
+      "scheduler": "sgm_uniform",
+      "denoise": 1,
+      "model": [
+        "26",
+        0
+      ],
+      "positive": [
+        "29",
+        0
+      ],
+      "negative": [
+        "22",
+        0
+      ],
+      "latent_image": [
+        "25",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "K采样器"
+    }
+  },
+  "22": {
+    "inputs": {
+      "conditioning": [
+        "29",
+        0
+      ]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "条件零化"
+    }
+  },
+  "24": {
+    "inputs": {
+      "samples": [
+        "21",
+        0
+      ],
+      "vae": [
+        "26",
+        2
+      ]
+    },
+    "class_type": "VAEDecodeAudio",
+    "_meta": {
+      "title": "VAE解码（音频）"
+    }
+  },
+  "25": {
+    "inputs": {
+      "seconds": [
+        "29",
+        1
+      ],
+      "batch_size": 1
+    },
+    "class_type": "EmptyYuE2LatentAudio",
+    "_meta": {
+      "title": "空 YuE2 潜空间音频"
+    }
+  },
+  "26": {
+    "inputs": {
+      "ckpt_name": "yue2_3b_int8_convrot.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "Checkpoint加载器（简易）"
+    }
+  },
+  "28": {
+    "inputs": {
+      "filename_prefix": "audio/ace_music_flash_yue2",
+      "format": "mp3",
+      "format.quality": "V0",
+      "audio": [
+        "24",
+        0
+      ]
+    },
+    "class_type": "SaveAudioAdvanced",
+    "_meta": {
+      "title": "保存音频（高级）"
+    }
+  },
+  "29": {
+    "inputs": {
+      "style": [
+        "2",
+        0
+      ],
+      "lyrics": [
+        "3",
+        0
+      ],
+      "clip": [
+        "26",
+        1
+      ],
+      "conditioning": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "YuE2EncodeAceMusicFlashAudioCodes",
+    "_meta": {
+      "title": "YuE2 Encode ACE Music Flash Audio Codes"
+    }
+  }
+}

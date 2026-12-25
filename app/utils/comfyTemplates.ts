@@ -10,4 +10,5 @@ export const AUDIO_T2M_OPTIONS: ComfyTemplateOption[] = [
   { label: 'MiniMax Music 3', value: 'audio-minimax-music-3' },
   { label: 'YuE2 Text to Music', value: 'audio-yue2-text2music' },
   { label: 'ACE Music Flash', value: 'audio-ace-music-flash' },
+  { label: 'ACE Music Flash + YuE2', value: 'audio-ace-music-flash-yue2' },
 ]
